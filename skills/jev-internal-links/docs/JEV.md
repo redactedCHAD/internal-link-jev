@@ -57,6 +57,34 @@ These are proposed extensions, not configurable features already enabled. Add qu
 
 Define one clear judgment per question, an explicit abstention path where appropriate, and a small labeled evaluation set. Review false positives, false negatives and acceptance rates before changing thresholds. Retest when wording, candidate order, language or model version changes; probability values from different classifiers need not be interchangeable.
 
+## Extension idea: geographic fit
+
+Proposed classifier: `geographic_fit` (Choice), evaluated for each source paragraph and candidate destination pair. Ask: "Does this destination serve the location and audience described in the source evidence? Treat an explicit incompatible service area as a mismatch; use unknown when coverage is missing."
+
+Supply the source office, source paragraph, explicit city or service-area references, target office, destination service-area text, and whether the destination is a general informational page. Geographic evidence should come from extracted page content or reviewed office metadata. A URL slug or matching city name alone does not establish service coverage.
+
+Suggested labels: `same_area` (coverage is supported), `general_information` (useful information without a location-specific booking restriction), `wrong_area` (explicit incompatible coverage), and `unknown` (insufficient or conflicting evidence). These labels are a proposed schema, not active config options.
+
+Proposed allocation policy: reject a confidently identified `wrong_area` destination; require manual review for `unknown` or low-confidence judgments; allow `same_area` and `general_information` to continue through the existing warrant, anchor, and service checks. Exact office-ID restrictions, when required by the project, should be deterministic rules. Avoid treating adjacent cities as incompatible without coverage evidence.
+
+Example review cases: a North Metro Denver paragraph linked to an office page whose documented service area covers the referenced location is a positive case; an explicitly incompatible office booking page is a negative case; a national drywall explainer can be general information; a destination with no coverage evidence is unknown. These are evaluation fixtures, not claims about Ace's actual office coverage.
+
+## Extension idea: service fit
+
+Proposed classifier: `service_fit` (Noul), evaluated per source paragraph and candidate destination pair. Ask: "Does this destination directly help the reader with the specific service or task discussed in the paragraph, based on the supplied destination evidence? A broad handyman category or a shared word alone is insufficient."
+
+Supply the source paragraph and task, plus the target title, H1, service description and a bounded relevant body excerpt. Include explicit scope distinctions such as repair versus replacement, interior versus exterior, and residential versus commercial when present. The current Jev state only includes brief candidate metadata, so richer destination extraction is a prerequisite for this extension.
+
+Proposed allocation policy: apply a minimum service-fit probability before the weighted allocation step. Tune the threshold on manually labeled examples rather than copying another classifier's threshold. Missing destination evidence should trigger a separate evidence check and manual review; a Noul probability alone cannot distinguish missing evidence from an actual mismatch. Preserve `none` when no target meets the requirements.
+
+Example review cases: a paragraph about patching damaged drywall with a destination that explains drywall repair is a positive case; a gutter-cleaning paragraph with an unrelated interior-painting destination is a negative case; a generic services hub with no task details needs review. Check ambiguous repair/replacement pairs and related-but-different services in the evaluation set.
+
+## Implementing both extensions
+
+These extensions are documentation proposals; neither is enabled by this update. Add the evidence to `build_state()` and questions to `build_questions()` in `score.py`, then validate and consume the answers in `allocate.py`. The existing request chooses among several targets, so a per-pair classifier needs separate pair-scoped questions with stable target identifiers, or a second-stage request for the selected target. Recheck the cost estimate if introducing extra requests. One paragraph-wide answer must not be applied to every candidate.
+
+If exposing controls, define and validate new config fields in code first, document their defaults and missing-answer behavior, and expose each classifier result and rejection reason in the dashboard and exports. Retain old aggregate judgments as historical data. Changed state/questions create new cache keys and may incur new charges on a future scoring run. Evaluate geography and service fit separately and together before using them to filter real link suggestions.
+
 ## Alternative classifiers and models
 
 The current runner has no pluggable provider adapter or YAML list of classifiers. A different Jev model can be selected with `JEV_MODEL` if the Treg route accepts it. A general language model returning structured JSON, a local zero-shot text classifier, or a cross-encoder reranker would require an adapter and evaluation. These are implementation options, not installed integrations or verified equivalent replacements.
