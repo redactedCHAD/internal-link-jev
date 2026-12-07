@@ -210,7 +210,7 @@ const fmt = n => n.toLocaleString("en-US");
 const isLinked = o => o === "linked_apply" || o === "linked_review";
 
 /* Approvals live in this browser only. */
-const KEY = "jev-approvals:" + S.site + ":" + S.date;
+const KEY = "jev-approvals:" + S.site + ":" + S.date + (S.fit_run ? ":" + S.fit_run : "");
 let approvals = {};
 try { approvals = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch (e) {}
 const saveApprovals = () => { try { localStorage.setItem(KEY, JSON.stringify(approvals)); } catch (e) {} };
@@ -219,7 +219,7 @@ const saveApprovals = () => { try { localStorage.setItem(KEY, JSON.stringify(app
 const cnt = {}; R.forEach(r => cnt[r.o] = (cnt[r.o] || 0) + 1);
 const linked = (cnt.linked_apply || 0) + (cnt.linked_review || 0);
 const picked = R.length - (cnt.model_said_none || 0) - (cnt.api_error || 0);
-const passed = picked - (cnt.low_confidence || 0) - (cnt.not_warranted || 0) - (cnt.no_natural_anchor || 0) - (cnt.self_link || 0);
+const passed = picked - (cnt.low_confidence || 0) - (cnt.not_warranted || 0) - (cnt.no_natural_anchor || 0) - (cnt.self_link || 0) - (cnt.wrong_area || 0) - (cnt.geography_uncertain || 0) - (cnt.service_mismatch || 0) - (cnt.fit_missing || 0);
 const allocated = linked + (cnt.no_anchor || 0);
 
 $("who").textContent = `${S.site} · ${S.pages} pages crawled · ${S.date}`;
@@ -255,7 +255,7 @@ const GROUPS = [
   ["noanchor", "Kept, no anchor", r => r.o === "no_anchor"],
   ["capped", "Lost to page caps", r => ["source_full", "too_close", "target_full", "duplicate_pair"].includes(r.o)],
   ["none", "Jev said none", r => r.o === "model_said_none"],
-  ["unsure", "Not sure enough", r => ["low_confidence", "not_warranted", "no_natural_anchor", "self_link", "api_error"].includes(r.o)],
+  ["unsure", "Not sure enough", r => ["low_confidence", "not_warranted", "no_natural_anchor", "self_link", "api_error", "wrong_area", "geography_uncertain", "service_mismatch", "fit_missing"].includes(r.o)],
   ["changed", "Changed since last run", r => r.x === false],
   ["all", "Everything", () => true],
 ];
@@ -322,6 +322,8 @@ function card(r) {
       <span>Anchor available <b>${f2(r.v)}</b></span>
       <span>Reader <b>${esc(r.r || "–")}</b></span>
       <span>Promotional <b>${f2(r.m)}</b></span>
+      <span>Area fit <b>${esc(r.gf || "Not scored")}</b> (${f2(r.gc)})</span>
+      <span>Service fit <b>${f2(r.sf)}</b></span>
       ${cons}${acts}
     </div></article>`;
 }
@@ -363,12 +365,12 @@ function download(name, rows) {
 const linkRow = r => {
   const pick = r.k[+r.j - 1];
   return [approvals[r.i] || "", S.outcomes[r.o], f2(r.c), "https://" + S.site + U[r.s][0], r.p, r.a,
-    pick ? "https://" + S.site + U[pick[0]][0] : "", r.r, r.t];
+    pick ? "https://" + S.site + U[pick[0]][0] : "", r.r, r.t, r.gf || "", r.gc ?? "", r.sf ?? ""];
 };
-const HEAD = ["approved", "what_happened", "confidence", "source_url", "paragraph_no", "anchor_text", "target_url", "reader_stage", "paragraph"];
+const HEAD = ["approved", "what_happened", "confidence", "source_url", "paragraph_no", "anchor_text", "target_url", "reader_stage", "paragraph", "geographic_fit", "geographic_confidence", "service_fit"];
 $("exportAll").onclick = () => download(`jev-decisions-${group}.csv`, [HEAD, ...current.map(linkRow)]);
 $("exportOk").onclick = () => {
-  const ok = R.filter(r => approvals[r.i] === "yes");
+  const ok = R.filter(r => isLinked(r.o) && approvals[r.i] === "yes");
   if (!ok.length) { $("whatif").innerHTML = `Nothing approved yet. Use <b>Approve</b> on a linked card, then download.`; return; }
   download("jev-approved-links.csv", [HEAD, ...ok.map(linkRow)]);
 };

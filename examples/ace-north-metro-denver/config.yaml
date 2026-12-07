@@ -66,3 +66,12 @@ shortlist:
 
 dashboard:
   template: .claude/skills/ace-link-dashboard/assets/ace_dashboard_template.html
+
+# Second-stage selected-target judgments. Missing evidence/results fail closed.
+fit:
+  enabled: true
+  min_geographic_confidence: 0.70
+  min_service_fit: 0.70
+  office_scopes:
+    - url_prefix: https://www.acehandymanservices.com/offices/north-metro-denver
+      evidence_url: https://www.acehandymanservices.com/offices/north-metro-denver

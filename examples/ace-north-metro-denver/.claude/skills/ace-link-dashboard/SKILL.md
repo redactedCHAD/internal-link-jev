@@ -28,4 +28,4 @@ Open `out/jev-dashboard.html` and verify desktop and mobile layouts. Test the **
 - Keep this dashboard scoped to `/offices/north-metro-denver` pages. Do not change the OutClaw dashboard or the shared default template for Ace-only design requests.
 - Do not hand-edit generated report data in `out/jev-dashboard.html`; the embedded payload comes from the audit. Use the template for UI changes.
 - All suggested links require human review. The local anchor picker can create awkward phrases; the dashboard does not edit the live website.
-- Approve/reject choices are stored only in this browser's local storage for the report date. UI changes should preserve the storage key and export behavior.
+- Approve/reject choices are stored only in this browser's local storage for the report date. UI changes should preserve report-specific approval storage and export behavior. A rescored fit report intentionally uses a new judgment-set hash in its storage key.

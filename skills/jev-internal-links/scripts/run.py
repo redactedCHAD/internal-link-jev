@@ -23,6 +23,7 @@ from pathlib import Path
 from urllib.parse import urlparse
 
 import requests
+import yaml
 
 SCRIPTS = Path(__file__).parent
 SKILL = SCRIPTS.parent
@@ -148,6 +149,8 @@ def main():
         sys.exit("Treg balance is below the reservation ceiling. Reduce scope or top up.")
 
     step("score.py")
+    if (yaml.safe_load(cfg.read_text()) or {}).get("fit", {}).get("enabled"):
+        step("fit.py", "--max-cost", str(max(0, a.max_cost - est)))
     step("allocate.py")
     step("anchors.py")
     step("report.py")

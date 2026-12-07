@@ -45,3 +45,10 @@ shortlist:
   # all-MiniLM-L6-v2 for English. run.py switches to
   # paraphrase-multilingual-MiniLM-L12-v2 automatically for other languages.
   embedding_model: all-MiniLM-L6-v2
+
+# Opt in after configuring office coverage evidence from crawled pages.
+fit:
+  enabled: false
+  min_geographic_confidence: 0.70
+  min_service_fit: 0.70
+  office_scopes: []

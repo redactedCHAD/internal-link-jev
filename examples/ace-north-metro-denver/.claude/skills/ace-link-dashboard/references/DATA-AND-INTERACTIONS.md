@@ -25,4 +25,4 @@ The full audit sources are in `data/pages.json`, `data/candidates.json`, `data/j
 
 ## Jev documentation
 
-The Read me / Jev button opens the tutorial dialog with a detailed Jev, configuration and classifier guide. The canonical written guide is `docs/JEV.md` at repository root, also included in the root README. Keep modal explanations aligned with that guide and actual script behavior. Classifier extensions are proposals requiring code changes.
+The Read me / Jev button opens the tutorial dialog with a detailed Jev, configuration and classifier guide. The canonical written guide is `docs/JEV.md` at repository root, also included in the root README. Keep modal explanations aligned with that guide and actual script behavior. Geographic and service fit are implemented and enabled for Ace; the remaining classifier ideas require code changes. Fit fields gf/gc/sf store geographic label, geographic confidence, and service probability. Wrong-area and service mismatch outcomes are rejected; uncertain/missing fits are held. Approval storage includes the judgment-set hash after fit scoring.

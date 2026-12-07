@@ -31,12 +31,12 @@ def main():
         w = csv.writer(f)
         w.writerow(["approve", "action", "confidence", "source_url",
                     "paragraph_no", "anchor_text", "target_url",
-                    "target_inbound_before", "reader_stage", "score"])
+                    "target_inbound_before", "reader_stage", "score", "geographic_fit", "geographic_confidence", "service_fit"])
         for c in links:
             w.writerow(["", c["action"], f"{c['confidence']:.2f}", c["source"],
                         c["p_i"], c["anchor"], c["target"],
                         c["target_inbound_before"], c["reader_stage"],
-                        f"{c['final_score']:.2f}"])
+                        f"{c['final_score']:.2f}", c.get("geographic_fit", {}).get("choice", ""), c.get("geographic_fit", {}).get("confidence"), c.get("service_fit")])
 
     # Inbound before/after, the clearest picture of what changes.
     gain = defaultdict(int)

@@ -11,6 +11,7 @@ Output: out/jev-decisions.csv   every decision, flat, spreadsheet-ready
         out/jev-dashboard.html  interactive dashboard (no server needed)
 """
 import argparse
+import hashlib
 import csv
 import json
 import statistics
@@ -21,6 +22,7 @@ from urllib.parse import urlparse
 import yaml
 
 from _env import WORKDIR
+from fit import fit_filter
 
 HERE = WORKDIR  # data/, cache/, out/ and config.yaml live where you run it
 DATA = HERE / "data"
@@ -31,6 +33,10 @@ TEMPLATE = (HERE / template_name) if template_name else Path(__file__).parent / 
 
 # Outcome codes, in pipeline order. Labels are what a reader sees.
 OUTCOMES = {
+    "wrong_area": "Rejected: wrong service area",
+    "geography_uncertain": "Held: geographic coverage uncertain",
+    "service_mismatch": "Rejected: service fit below threshold",
+    "fit_missing": "Held: fit evidence or judgment missing",
     "linked_apply": "Linked, high confidence",
     "linked_review": "Linked, needs your review",
     "no_anchor": "Kept, but no clean anchor in the paragraph",
@@ -91,6 +97,8 @@ def build_rows(compare_path=None):
         ans = resp.get("answers")
         key = (c["source_canon"], c["p_i"])
         outcome = classify(ans, c, th)
+        if outcome is None:
+            outcome = fit_filter(r, CFG)
 
         chosen = None
         if ans and ans["best_target"]["choice"] != "none":
@@ -115,6 +123,9 @@ def build_rows(compare_path=None):
         link = links.get(key) or alloc.get(key) or {}
         p = prev.get(key)
         row = {
+            "geographic_fit": r.get("fit", {}).get("response", {}).get("answers", {}).get("geographic_fit", {}).get("choice", ""),
+            "geographic_confidence": r.get("fit", {}).get("response", {}).get("answers", {}).get("geographic_fit", {}).get("confidence"),
+            "service_fit": r.get("fit", {}).get("response", {}).get("answers", {}).get("service_fit", {}).get("noul"),
             "id": n,
             "outcome": outcome,
             "outcome_label": OUTCOMES[outcome],
@@ -137,7 +148,7 @@ def build_rows(compare_path=None):
             "target_inbound_before": chosen["inbound_links"] if chosen else None,
             "score": link.get("final_score"),
             "model": resp.get("model", ""),
-            "cost": (resp.get("usage") or {}).get("cost", 0) or 0,
+            "cost": ((resp.get("usage") or {}).get("cost", 0) or 0) + ((r.get("fit", {}).get("response", {}).get("usage") or {}).get("cost", 0) or 0),
             "tokens": (resp.get("usage") or {}).get("input_tokens", 0) or 0,
         }
         if compare_path:
@@ -158,7 +169,7 @@ def write_csv(rows, compare):
              "commercial", "target_inbound_before", "final_score"]
     if compare:
         cols += ["prev_run_pick", "prev_run_confidence", "same_pick_as_prev_run"]
-    cols += ["paragraph_text", "model"]
+    cols += ["paragraph_text", "model", "geographic_fit", "geographic_confidence", "service_fit"]
 
     f2 = lambda v: "" if v is None else f"{v:.2f}"
     with (OUT / "jev-decisions.csv").open("w", newline="", encoding="utf-8-sig") as f:
@@ -179,7 +190,7 @@ def write_csv(rows, compare):
             if compare:
                 line += [r["prev_choice"], f2(r["prev_confidence"]),
                          {True: "yes", False: "no"}.get(r["same_as_prev"], "")]
-            line += [r["paragraph"], r["model"]]
+            line += [r["paragraph"], r["model"], r["geographic_fit"], f2(r["geographic_confidence"]), f2(r["service_fit"])]
             w.writerow(line)
     return cols
 
@@ -273,6 +284,10 @@ def write_xlsx(rows, compare):
            for k, v in sorted(counts.items(), key=lambda kv: -kv[1])])
     for cell in ws["C"][1:]:
         cell.number_format = "0.0%"
+    ws = wb.create_sheet("Fit checks")
+    sheet(ws, ["Source", "Paragraph", "Selected target", "Geographic fit", "Geographic confidence", "Service fit", "Outcome"],
+          [48, 10, 48, 24, 18, 14, 45],
+          [([r["source_url"], r["paragraph_no"], r["chosen_url"], r["geographic_fit"], r["geographic_confidence"], r["service_fit"], r["outcome_label"]], r["outcome"]) for r in rows if r["geographic_fit"]])
     for s in wb.worksheets:
         s.sheet_properties.tabColor = NAVY
     wb.save(OUT / "jev-decisions.xlsx")
@@ -281,6 +296,9 @@ def write_xlsx(rows, compare):
 def summarise(rows, compare):
     paired = [r for r in rows if compare and r.get("same_as_prev") is not None]
     s = {
+        "fit_config": CFG.get("fit", {}),
+        "fit_checked": sum(bool(r["geographic_fit"]) for r in rows),
+        "fit_run": hashlib.sha256((DATA / "judgements.json").read_bytes() + (HERE / "config.yaml").read_bytes()).hexdigest()[:12] if CFG.get("fit", {}).get("enabled") else "",
         "site": urlparse(rows[0]["source_url"]).netloc if rows else "",
         "date": date.today().isoformat(),
         "model": next((r["model"] for r in rows if r["model"]), ""),
@@ -319,6 +337,7 @@ def write_dashboard(rows, summary):
     D = []
     for r in rows:
         D.append({
+            "gf": r["geographic_fit"], "gc": rnd(r["geographic_confidence"]), "sf": rnd(r["service_fit"]),
             "i": r["id"], "o": r["outcome"],
             "s": u(r["source_url"], r["source_title"]), "p": r["paragraph_no"],
             "t": r["paragraph"], "a": r["anchor"],

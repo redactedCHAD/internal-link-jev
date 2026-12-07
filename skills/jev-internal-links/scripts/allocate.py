@@ -15,6 +15,7 @@ from pathlib import Path
 import yaml
 
 from _env import WORKDIR
+from fit import fit_filter
 
 HERE = WORKDIR  # data/, cache/, out/ and config.yaml live where you run it
 CFG = yaml.safe_load((HERE / "config.yaml").read_text())
@@ -65,6 +66,11 @@ def main():
             rejected["self_link"] += 1
             continue
 
+        reason = fit_filter(r, CFG)
+        if reason:
+            rejected[reason] += 1
+            continue
+
         # Fewer existing inbound links means a bigger win from a new one.
         orphan = 1 - (tgt["inbound_links"] / max_inbound)
         money = is_money(tgt["canon"], CFG)
@@ -81,6 +87,8 @@ def main():
         )
 
         pool.append({
+            "geographic_fit": (r.get("fit", {}).get("response", {}).get("answers", {}).get("geographic_fit", {})),
+            "service_fit": (r.get("fit", {}).get("response", {}).get("answers", {}).get("service_fit", {}).get("noul")),
             "score": round(score, 4),
             "source": c["source_url"],
             "source_canon": c["source_canon"],

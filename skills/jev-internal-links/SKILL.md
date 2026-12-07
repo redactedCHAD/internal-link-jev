@@ -42,3 +42,7 @@ The main outputs are `out/jev-dashboard.html`, `out/jev-decisions.xlsx`, `out/je
 - The method depends on pages listed in the sitemap and visible HTML. It may miss JavaScript-only content or pages outside the sitemap.
 - No ranking improvement is promised. Measure any site changes separately.
 - TypeSafe's Jev API is early access; check its terms before using client content.
+
+## Optional geographic and service fit
+
+Enable `fit` in the project config and configure `office_scopes` against crawled office evidence pages. Run `fit.py --max-cost 1` after scoring, before allocation. See `docs/JEV.md` for inputs, gates, cost/cache behavior and report fields. Ace enables both checks.

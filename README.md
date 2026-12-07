@@ -25,7 +25,7 @@ Adapted from [NicoSKOOL/jev-internal-links](https://github.com/NicoSKOOL/jev-int
 
 ## What Jev does
 
-Jev is TypeSafe's model for structured judgments. You supply evidence (the state), questions, and allowed answers. Choice returns a label, probabilities and confidence; Noul returns a yes/no probability; Score evaluates an ordered rubric. The current audit uses Choice and Noul. These are model estimates: a high score is not proof that a link is correct or that it will improve rankings.
+Jev is TypeSafe's model for structured judgments. You supply evidence (the state), questions, and allowed answers. Choice returns a label, probabilities and confidence; Noul returns a yes/no probability; Score evaluates an ordered rubric. The current audit uses Choice and Noul, including a second-stage selected-destination geographic and service fit check when enabled. These are model estimates: a high score is not proof that a link is correct or that it will improve rankings.
 
 This repository calls Jev through the Treg CLI route `openrouter.ai-judge.decide`, using Treg authentication. The route's name identifies the upstream service; users do not need an OpenRouter API key. A connected Treg MCP session does not automatically authenticate the CLI used by these Python scripts.
 
@@ -34,7 +34,7 @@ This repository calls Jev through the Treg CLI route `openrouter.ai-judge.decide
 1. Crawl the scoped sitemap and extract paragraphs, page titles, descriptions and existing internal links. Only discovered, successfully extracted pages can participate. Use `--render --refresh` when a site's HTML is only a JavaScript shell.
 2. Local sentence embeddings shortlist related target pages for each eligible paragraph. The default keeps up to four candidates above similarity 0.25 from paragraphs of at least 25 words. Similarity retrieves candidates; it is not Jev's confidence.
 3. For each shortlisted paragraph, send one Jev request containing the source title, paragraph, and candidate titles plus descriptions (or H1 text, truncated to 200 characters). Jev does not browse the destination or inspect its full body during this step. Five questions are evaluated against that same state.
-4. Local allocation rejects weak judgments, scores surviving links, and applies spacing, duplicate-pair and volume limits. Targets with fewer measured inbound links receive a bonus; commercial paragraphs receive a penalty.
+4. When enabled, `fit.py` checks geography and service fit for each selected destination, with destination body excerpts and office coverage evidence from the crawl. Local allocation rejects weak judgments and failed fit checks, scores surviving links, and applies spacing, duplicate-pair and volume limits. Targets with fewer measured inbound links receive a bonus; commercial paragraphs receive a penalty.
 5. A local anchor rule selects words already present in the source paragraph. Jev's anchor-available answer does not provide or validate the final phrase. All proposals from this adaptation require human review.
 6. HTML, CSV and Excel reports expose the result. Approve/reject choices in the dashboard live in browser local storage; export approved links for implementation. The dashboard does not edit the website.
 
@@ -70,43 +70,39 @@ Check `treg catalog get openrouter.ai-judge.decide` before paid runs. As checked
 
 ## Additional classifiers: extension ideas
 
-These are proposed extensions, not configurable features already enabled. Add questions in `scripts/score.py:build_questions()`, add required evidence in `build_state()`, and explicitly consume the answers in `allocate.py` and the reports. Adding a question alone will cache its answer but will not change link selection. Keep the five existing answer keys intact unless all consumers are migrated.
+Geographic and service fit are now implemented as an optional second stage and enabled in the Ace example. The other items below remain extension ideas. Add questions in `scripts/score.py:build_questions()`, add required evidence in `build_state()`, and explicitly consume the answers in `allocate.py` and the reports. Adding a question alone will cache its answer but will not change link selection. Keep the five existing answer keys intact unless all consumers are migrated.
 
-- Geographic fit (Choice): same service area, general information, or wrong area. Supply the source/target areas in the state; a classifier cannot reliably infer scope from a short title. Reject wrong-area service links in allocation.
-- Service fit (Noul): does the destination address the specific service discussed in this paragraph? Supply destination evidence rather than assuming a matching keyword is sufficient.
+- Geographic fit (Choice, implemented): same service area, general information, or wrong area. Supply the source/target areas in the state; a classifier cannot reliably infer scope from a short title. Reject wrong-area service links in allocation.
+- Service fit (Noul, implemented): does the destination address the specific service discussed in this paragraph? Supply destination evidence rather than assuming a matching keyword is sufficient.
 - Destination depth (Score): use explicit rubric levels such as unrelated, generic overview, and direct answer. Map the returned level to a documented weight only after reviewing labeled examples.
 - Duplication (Noul): does the surrounding text already offer this destination or the same reader action? Include existing link context first. Exact duplicate URLs should continue to be checked in code.
 - Review priority (Choice): normal, ambiguous, or sensitive claim. Route uncertain suggestions to a reviewer rather than automatically adding links.
 
 Define one clear judgment per question, an explicit abstention path where appropriate, and a small labeled evaluation set. Review false positives, false negatives and acceptance rates before changing thresholds. Retest when wording, candidate order, language or model version changes; probability values from different classifiers need not be interchangeable.
 
-## Extension idea: geographic fit
+## Geographic and service fit: implemented
 
-Proposed classifier: `geographic_fit` (Choice), evaluated for each source paragraph and candidate destination pair. Ask: "Does this destination serve the location and audience described in the source evidence? Treat an explicit incompatible service area as a mismatch; use unknown when coverage is missing."
+`fit.py` runs after the original target-selection judgments and before allocation. It evaluates only the selected destination for each paragraph; it does not apply one paragraph-wide judgment to all candidates. Both questions share one pair-specific request. The original five judgments remain available unchanged.
 
-Supply the source office, source paragraph, explicit city or service-area references, target office, destination service-area text, and whether the destination is a general informational page. Geographic evidence should come from extracted page content or reviewed office metadata. A URL slug or matching city name alone does not establish service coverage.
+Geographic fit (Choice) returns `same_area`, `general_information`, or `wrong_area`. It receives the source paragraph, source and target URLs, page-specific geographic excerpts, and office coverage excerpts from a configured, crawled evidence page. Office membership is mapped through a URL prefix; coverage must come from that office's page content. An office URL alone is not coverage evidence. A confident `wrong_area` is rejected in allocation. Missing area evidence or confidence below the configured minimum is held rather than allocated, regardless of the selected geographic label.
 
-Suggested labels: `same_area` (coverage is supported), `general_information` (useful information without a location-specific booking restriction), `wrong_area` (explicit incompatible coverage), and `unknown` (insufficient or conflicting evidence). These labels are a proposed schema, not active config options.
+Service fit (Noul) asks whether the selected destination directly helps with the paragraph's specific service or task. Its state contains the destination title, H1, description, first body paragraph and up to three body paragraphs selected by word overlap, bounded to 3,000 characters. It distinguishes explicit repair/replacement, interior/exterior and residential/commercial scope where evidence permits. A shared keyword or broad handyman category alone is insufficient. This excerpt selection is a local heuristic, not an exhaustive reading of the destination.
 
-Proposed allocation policy: reject a confidently identified `wrong_area` destination; require manual review for `unknown` or low-confidence judgments; allow `same_area` and `general_information` to continue through the existing warrant, anchor, and service checks. Exact office-ID restrictions, when required by the project, should be deterministic rules. Avoid treating adjacent cities as incompatible without coverage evidence.
+## Fit configuration and run commands
 
-Example review cases: a North Metro Denver paragraph linked to an office page whose documented service area covers the referenced location is a positive case; an explicitly incompatible office booking page is a negative case; a national drywall explainer can be general information; a destination with no coverage evidence is unknown. These are evaluation fixtures, not claims about Ace's actual office coverage.
+Set `fit.enabled: true` in the audit config. `fit.min_geographic_confidence` and `fit.min_service_fit` default to 0.70. These are initial policy settings, not calibrated guarantees. `fit.office_scopes` maps each `url_prefix` to an `evidence_url` present in `data/pages.json`. Ace maps its North Metro Denver subtree to the crawled office homepage, whose text documents its coverage. Other projects must supply their own verified scope mappings. New projects default to disabled.
 
-## Extension idea: service fit
+From the audit directory, run `python <skill>/scripts/fit.py --max-cost 1`, then run `allocate.py`, `anchors.py`, `report.py` and `decisions.py` from the same skill scripts directory. Set `JEV_WORKDIR` if invoking from elsewhere. The full runner invokes the fit stage automatically when enabled and budgets its reservation estimate from the remaining run allowance. The standalone fit stage checks balance and reserves a worst-case estimate including up to three attempts per request.
 
-Proposed classifier: `service_fit` (Noul), evaluated per source paragraph and candidate destination pair. Ask: "Does this destination directly help the reader with the specific service or task discussed in the paragraph, based on the supplied destination evidence? A broad handyman category or a shared word alone is insufficient."
+Responses and the exact supplied evidence are stored under each selected decision's `fit` field in `data/judgements.json`; `data/fit-summary.json` records model, call counts, aggregate usage cost and errors. Request hashes use the model, evidence and questions, so identical second-stage requests reuse the local cache. The shared repository excludes that request cache. Re-scoring from a fresh clone can incur new charges; rebuilding reports from stored judgments is local.
 
-Supply the source paragraph and task, plus the target title, H1, service description and a bounded relevant body excerpt. Include explicit scope distinctions such as repair versus replacement, interior versus exterior, and residential versus commercial when present. The current Jev state only includes brief candidate metadata, so richer destination extraction is a prerequisite for this extension.
+## Fit outcomes and review
 
-Proposed allocation policy: apply a minimum service-fit probability before the weighted allocation step. Tune the threshold on manually labeled examples rather than copying another classifier's threshold. Missing destination evidence should trigger a separate evidence check and manual review; a Noul probability alone cannot distinguish missing evidence from an actual mismatch. Preserve `none` when no target meets the requirements.
+Allocation rejects `wrong_area` and `service_mismatch`; it holds `geography_uncertain` and `fit_missing`. Failed or missing judgments do not silently pass. The selected source/paragraph/target identity must match the saved fit result. The existing base gates still run first, so the report shows the first failing policy even when a later fit judgment also failed. Rejected destinations are not replaced with a second-choice candidate in this implementation.
 
-Example review cases: a paragraph about patching damaged drywall with a destination that explains drywall repair is a positive case; a gutter-cleaning paragraph with an unrelated interior-painting destination is a negative case; a generic services hub with no task details needs review. Check ambiguous repair/replacement pairs and related-but-different services in the evaluation set.
+Cards show geographic label, geographic confidence and service-fit probability. The dashboard CSV, decision CSV, internal-links CSV, and workbook Fit checks sheet expose these values. Detailed evidence remains in the aggregate judgment JSON for review. A changed judgment set uses a new dashboard approval-storage key so approvals from a previous link plan cannot carry over. All surviving anchors still require human review; no live page is edited.
 
-## Implementing both extensions
-
-These extensions are documentation proposals; neither is enabled by this update. Add the evidence to `build_state()` and questions to `build_questions()` in `score.py`, then validate and consume the answers in `allocate.py`. The existing request chooses among several targets, so a per-pair classifier needs separate pair-scoped questions with stable target identifiers, or a second-stage request for the selected target. Recheck the cost estimate if introducing extra requests. One paragraph-wide answer must not be applied to every candidate.
-
-If exposing controls, define and validate new config fields in code first, document their defaults and missing-answer behavior, and expose each classifier result and rejection reason in the dashboard and exports. Retain old aggregate judgments as historical data. Changed state/questions create new cache keys and may incur new charges on a future scoring run. Evaluate geography and service fit separately and together before using them to filter real link suggestions.
+Positive evaluation fixtures include a documented in-area office destination and a drywall-repair paragraph with a destination explaining that task. Negative fixtures include explicit incompatible coverage and an unrelated painting destination for a gutter-cleaning task. Missing coverage evidence, a generic services hub, and ambiguous repair/replacement pairs require review. These are test examples, not claims about real office coverage. Review labeled geography and service examples before loosening thresholds; neither score is proof of correctness.
 
 ## Alternative classifiers and models
 
@@ -117,4 +113,3 @@ A replacement must preserve `answers.best_target` (choice, confidence and probab
 ## Sources and implementation
 
 Verified against this repository's `score.py`, `allocate.py`, `anchors.py`, `_env.py`, `run.py`, and config template. TypeSafe's primitive definitions: https://docs.typesafe.ai/introduction . Current model/route reference: https://openrouter.ai/typesafe/jev-1.14 . For Treg's exact parameters and current price, use `treg catalog get openrouter.ai-judge.decide`. Documentation checked December 6, 2026; stored audit results retain their original model and date.
-
