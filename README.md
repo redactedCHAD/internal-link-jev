@@ -2,6 +2,13 @@
 
 Internal-link audits through Treg, with local anchor selection and reviewable dashboards.
 
+## Dashboard versions
+
+- **V1 (default):** [Original review queue](examples/ace-north-metro-denver/out/jev-dashboard.html), 61 suggestions.
+- **V2:** [Geographic and service fit](examples/ace-north-metro-denver-v2/out/jev-dashboard.html), 29 suggestions, with its own config, judgments and exports.
+
+Download or clone the repository to open these HTML dashboards. Each has a button linking to the other version. V1 preserves the broader review queue; V2 applies the initial strict fit thresholds against the saved crawl. See [the V2 run notes](examples/ace-north-metro-denver-v2/FIT-RUN.md) for results and limitations.
+
 ## Agent installation
 
 Copy `skills/jev-internal-links` to `~/.codex/skills/jev-internal-links` for Codex or `~/.claude/skills/jev-internal-links` for Claude Code. Read its SKILL.md and README.md for Python requirements and Treg authentication. No OpenRouter API key is required.
