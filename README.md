@@ -18,7 +18,7 @@ python .claude/skills/ace-link-dashboard/scripts/rebuild_dashboard.py
 
 Rebuilding preserves embedded audit data and makes no paid API calls. Suggestions require human review; dashboard approvals do not edit the live website.
 
-Adapted from [NicoSKOOL/jev-internal-links](https://github.com/NicoSKOOL/jev-internal-links), under the MIT license included in the skill folder. Ace branding and example page content belong to their respective owners.
+Ace branding and example page content belong to their respective owners.
 
 
 # JEV: how this audit works
