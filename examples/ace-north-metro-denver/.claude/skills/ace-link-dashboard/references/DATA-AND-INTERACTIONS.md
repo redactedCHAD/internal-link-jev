@@ -22,3 +22,7 @@ The full audit sources are in `data/pages.json`, `data/candidates.json`, `data/j
 - Search, reader-stage select, sort, and status chips change the visible decision list. The confidence slider is a what-if filter; it does not call Jev or change allocation.
 - **Pages that gain links** summarizes target pages and their contextual inbound counts at crawl time.
 - The dashboard is read-only with respect to `acehandymanservices.com`; no approval button edits the site.
+
+## Jev documentation
+
+The Read me / Jev button opens the tutorial dialog with a detailed Jev, configuration and classifier guide. The canonical written guide is `docs/JEV.md` at repository root, also included in the root README. Keep modal explanations aligned with that guide and actual script behavior. Classifier extensions are proposals requiring code changes.

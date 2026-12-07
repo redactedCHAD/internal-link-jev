@@ -71,3 +71,8 @@ Then open `jev-links/example.com/config.yaml`, list your offer pages under `mone
 [AI Ranking](https://airankingskool.com). Learn AI-powered SEO with the community that built this.
 
 MIT licensed.
+
+## Detailed Jev guide
+
+See [Jev, configuration and classifier extensions](docs/JEV.md) for the five judgments, allocation controls, cache/cost behavior, and alternative classifier integration requirements.
+
