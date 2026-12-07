@@ -1,0 +1,8 @@
+requests
+beautifulsoup4
+lxml
+numpy
+sentence-transformers
+pyyaml
+openpyxl
+playwright  # optional for --render; Chrome or Chromium must also be installed
