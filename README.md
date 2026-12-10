@@ -2,6 +2,12 @@
 
 Internal-link audits through Treg, with local anchor selection and reviewable dashboards.
 
+## Product splash page
+
+Open [Nextworthy](index.html), the working product brand for this audit workflow. The cream, black and yellow page includes real saved V1/V2 examples, report navigation, a Jev explainer, and an agent setup command builder. It does not run audits or charge Treg from the browser.
+
+Serve this repository root for a local HTTP preview: `python -m http.server 8791 --bind 127.0.0.1`, then open `http://127.0.0.1:8791/`. The source is `index.html` plus `site/`. Detailed page notes are in [site/README.md](site/README.md).
+
 ## Dashboard versions
 
 - **V1 (default):** [Original review queue](examples/ace-north-metro-denver/out/jev-dashboard.html), 61 suggestions.
