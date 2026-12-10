@@ -223,8 +223,8 @@ const passed = picked - (cnt.low_confidence || 0) - (cnt.not_warranted || 0) - (
 const allocated = linked + (cnt.no_anchor || 0);
 
 $("who").textContent = `${S.site} · ${S.pages} pages crawled · ${S.date}`;
-$("headline").innerHTML = `Jev read ${fmt(R.length)} paragraphs and put <span class="ln">${linked} links</span> in them.`;
-$("lede").textContent = `Jev never writes anything. For each paragraph it saw four candidate pages plus “none of these”, and answered with probabilities. Rules you control in config.yaml then decided what survived, and a writing model found anchor text already in the paragraph.`;
+$("headline").innerHTML = `Jev reviewed ${fmt(R.length)} paragraphs and proposed <span class="ln">${linked} links</span>.`;
+$("lede").textContent = `Jev never writes anything. For each paragraph it saw four candidate pages plus “none of these”, and answered with probabilities. Rules you control in config.yaml then decided what survived, and a local rule selected anchor text already in the paragraph.`;
 
 const steps = [
   [R.length, "paragraphs asked", "one Jev call each"],

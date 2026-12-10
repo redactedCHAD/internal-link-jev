@@ -1,0 +1,43 @@
+thresholds:
+  min_confidence: 0.7
+  min_link_warranted: 0.8
+  min_anchor_available: 0.7
+  auto_approve_confidence: 0.88
+weights:
+  confidence: 1.0
+  link_warranted: 0.6
+  anchor_available: 0.4
+  similarity: 0.8
+  orphan_boost: 1.2
+  money_page_match: 0.5
+  commercial_penalty: -0.6
+caps:
+  max_new_links_per_source: 3
+  max_new_links_per_target: 8
+  target_decay: 0.75
+  min_passages_between: 2
+money_pages:
+- /services/creative-production.html
+- /services/paid-media.html
+- /services/web-conversion.html
+- /contact.html
+exclude_sources:
+- ^/(blog|news|novedades|articles)/$
+- ^/(tag|tags|category|categories|author|page)/
+- ^/(privacy|terms|legal|cookies?)
+- ^/insights/$
+- ^/services/$
+- ^/work/$
+- ^/style-guide-2027/
+shortlist:
+  candidates_per_paragraph: 4
+  min_similarity: 0.25
+  min_words: 25
+  embedding_model: all-MiniLM-L6-v2
+fit:
+  enabled: false
+  min_geographic_confidence: 0.7
+  min_service_fit: 0.7
+  office_scopes: []
+dashboard:
+  template: dashboard_template.html

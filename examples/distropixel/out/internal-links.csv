@@ -1,0 +1,8 @@
+approve,action,confidence,source_url,paragraph_no,anchor_text,target_url,target_inbound_before,reader_stage,score,geographic_fit,geographic_confidence,service_fit
+,review,1.00,https://distropixel.com/insights/digital-media-agency.html,3,strategy should,https://distropixel.com/insights/,0,learning,3.23,,,
+,review,0.86,https://distropixel.com/insights/marketing-measurement-basics.html,11,educational content,https://distropixel.com/insights/search-content-paid-media.html,0,learning,3.20,,,
+,review,0.86,https://distropixel.com/insights/search-content-paid-media.html,0,Paid media,https://distropixel.com/insights/,0,learning,2.36,,,
+,review,0.71,https://distropixel.com/services/creative-production.html,4,short-form videos,https://distropixel.com/work/andromeda-meta-ad-creatives.html,0,learning,2.66,,,
+,review,1.00,https://distropixel.com/services/paid-media.html,6,New pages,https://distropixel.com/services/web-conversion.html,0,comparing,2.91,,,
+,review,0.90,https://distropixel.com/work/andromeda-meta-ad-creatives.html,2,creative needed,https://distropixel.com/work/,0,learning,3.07,,,
+,review,0.94,https://distropixel.com/work/andromeda-meta-ad-creatives.html,8,One explains,https://distropixel.com/insights/marketing-measurement-basics.html,0,learning,1.75,,,

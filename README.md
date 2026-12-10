@@ -4,9 +4,13 @@ Internal-link audits through Treg, with local anchor selection and reviewable da
 
 ## Product splash page
 
-Open [Nextworthy](index.html), the working product brand for this audit workflow. The cream, black and yellow page includes real saved V1/V2 examples, report navigation, a Jev explainer, and an agent setup command builder. It does not run audits or charge Treg from the browser.
+Open [Nextworthy](index.html), the working product brand for this audit workflow. The cream, black and yellow page includes real DistroPixel findings and an Ace archive, report navigation, a Jev explainer, and an agent setup command builder. It does not run audits or charge Treg from the browser.
 
 Serve this repository root for a local HTTP preview: `python -m http.server 8791 --bind 127.0.0.1`, then open `http://127.0.0.1:8791/`. The source is `index.html` plus `site/`. Detailed page notes are in [site/README.md](site/README.md).
+
+## Latest audit: DistroPixel
+
+The [December 10 DistroPixel dashboard](examples/distropixel/out/jev-dashboard.html) is now the splash example: 15 live pages crawled, 71 model decisions, and 7 reviewable links across 6 source pages. See [the findings and editorial limits](examples/distropixel/FINDINGS.md). All anchors need human review; no live site edits were made.
 
 ## Dashboard versions
 
