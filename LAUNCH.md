@@ -5,7 +5,7 @@ Netlify project: pathworthy (53fd7750-7e00-4ae1-9170-ac11ef66ac52).
 
 Brand: Pathworthy, cream/black/yellow, custom route-shaped P logo. The hero is an interactive view of saved DistroPixel audit evidence, including real source text, anchors, selected destinations and model scores.
 
-Planned hosted pricing: one-off $39 for up to 500 pages; Solo $29/month for three audits and 1,000 pages total; Agency $79/month for fifteen audits and 5,000 pages total. The agent skill stays free. Planned free hosted preview: up to 100 pages, three full suggestions, with remaining results and exports paid. Hosted scanning/billing is not implemented; plan links collect waitlist interest.
+Planned hosted pricing: one-off $39 for up to 500 pages; Solo $29/month for three audits and 1,000 pages total; Agency $79/month for fifteen audits and 5,000 pages total. The agent skill stays free. Confirmed free preview tier: up to 100 pages, three full suggestions, with remaining results and exports paid. Hosted scanning/billing is not implemented; plan links collect waitlist interest.
 
 ## Waitlist
 

@@ -10,7 +10,7 @@ Serve this repository root for a local HTTP preview: `python -m http.server 8791
 
 ## Hosted launch plans and waitlist
 
-The agent skill stays free; local model usage is paid through your Treg account. Planned hosted launch prices are $39 for one audit of up to 500 pages, $29/month for three audits and 1,000 pages total, and $79/month for fifteen audits and 5,000 pages total. A planned free hosted preview scans up to 100 pages and shows three complete suggestions; paid audits unlock the remainder and exports. Hosted plans are not yet available to purchase.
+The agent skill stays free; local model usage is paid through your Treg account. Planned hosted launch prices are $39 for one audit of up to 500 pages, $29/month for three audits and 1,000 pages total, and $79/month for fifteen audits and 5,000 pages total. The confirmed free preview tier includes up to 100 pages and shows three complete suggestions; paid audits unlock the remainder and exports. Hosted plans are not yet available to purchase.
 
 The live Netlify form `pathworthy-waitlist` captures email, plan interest, optional website and consent. Notifications go to the configured operator inbox. Public privacy and thank-you pages are included. `python scripts/build_site.py` prepares an explicit `publish/` bundle with the splash and saved report deliverables; raw crawl data and local caches are excluded. Netlify form detection must remain enabled.
 

@@ -12,4 +12,4 @@ The self-hosted DM Sans font was reused from the existing zer0shot project. A fr
 
 Live site: https://pathworthy.netlify.app . Static form registration: pathworthy-waitlist. Hosted pricing is planned; signup does not start an audit or take payment. Notifications are configured in Netlify rather than client-side code.
 
-Current one-off launch offer: $39 for up to 500 pages. Planned free hosted preview: up to 100 pages with the first three complete suggestions; remaining suggestions and CSV exports are paid. Hosted scanning and billing remain future functionality. The waitlist captures plan interest, including Free preview.
+Current one-off launch offer: $39 for up to 500 pages. Confirmed free preview tier: up to 100 pages with the first three complete suggestions; remaining suggestions and CSV exports are paid. Hosted scanning and billing remain future functionality. The waitlist captures plan interest, including Free preview.
