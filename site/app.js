@@ -37,3 +37,27 @@ function command(){
 }
 $('siteUrl').addEventListener('input',command);$('agent').addEventListener('change',command);
 $('copyCommand').onclick=async()=>{const text=command();if(!text){$('siteUrl').focus();return;}try{await navigator.clipboard.writeText(text);$('copyStatus').textContent='Command copied. Run it after completing setup.';}catch{$('copyStatus').textContent='Select and copy the command above; clipboard access is unavailable.';}};
+
+// Plan selection fills the real waitlist form; it never starts an audit.
+document.querySelectorAll('[data-plan]').forEach(link=>link.addEventListener('click',()=>{ $('waitlistPlan').value=link.dataset.plan; }));
+$('waitlistForm').addEventListener('submit',async e=>{
+ e.preventDefault();const form=e.currentTarget;if(!form.reportValidity())return;
+ if(!['https:','http:'].includes(location.protocol)||['127.0.0.1','localhost'].includes(location.hostname)){$('waitlistStatus').textContent='Please join from the published Pathworthy website; this is a local preview.';return;}
+ const button=$('waitlistSubmit');button.disabled=true;button.setAttribute('aria-busy','true');$('waitlistStatus').textContent='Saving your place…';
+ try{const body=new URLSearchParams(new FormData(form));const response=await fetch('/',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:body.toString()});if(!response.ok)throw Error('Submission failed');location.assign('/thanks/');}
+ catch{$('waitlistStatus').textContent='We couldn’t save your signup. Please try again.';button.disabled=false;button.removeAttribute('aria-busy');}
+});
+
+// The hero uses real saved audit evidence rather than simulated scan activity.
+function showHero(index){
+ const r=window.AUDIT_EXAMPLES.v1[index];if(!r)return;
+ const names=['Creative production','Marketing measurement','Paid media'];$('heroSource').textContent=names[index];
+ const text=$('heroPassage');text.replaceChildren();const pos=r.text.indexOf(r.anchor);
+ if(pos>=0){text.append(document.createTextNode(r.text.slice(0,pos)));const mark=document.createElement('mark');mark.textContent=r.anchor;text.append(mark,document.createTextNode(r.text.slice(pos+r.anchor.length)));}else text.textContent=r.text;
+ $('heroTarget').textContent=r.target_title.replace(/ \| DistroPixel$/,'');$('heroTargetPath').textContent=new URL(r.target).pathname;
+ $('heroPosition').textContent=`0${index+1} / 03`;$('heroConfidence').textContent=r.confidence.toFixed(2);$('heroWarrant').textContent=r.link_warranted.toFixed(2);$('heroAnchorScore').textContent=r.anchor_available.toFixed(2);
+ document.querySelectorAll('[data-hero]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.hero===index));
+}
+document.querySelectorAll('[data-hero]').forEach(b=>b.addEventListener('click',()=>showHero(+b.dataset.hero)));
+$('heroEvidenceToggle').addEventListener('click',()=>{const open=$('heroEvidenceToggle').getAttribute('aria-expanded')==='true';$('heroEvidenceToggle').setAttribute('aria-expanded',!open);$('heroEvidence').hidden=open;});
+showHero(0);

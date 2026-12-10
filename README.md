@@ -4,9 +4,15 @@ Internal-link audits through Treg, with local anchor selection and reviewable da
 
 ## Product splash page
 
-Open [Nextworthy](index.html), the working product brand for this audit workflow. The cream, black and yellow page includes real DistroPixel findings and an Ace archive, report navigation, a Jev explainer, and an agent setup command builder. It does not run audits or charge Treg from the browser.
+Open [Pathworthy](https://pathworthy.netlify.app), the product splash for this audit workflow. The cream, black and yellow page includes real DistroPixel findings and an Ace archive, report navigation, a Jev explainer, a free agent setup command builder, and hosted-plan waitlist capture. It does not run audits or charge Treg from the browser.
 
 Serve this repository root for a local HTTP preview: `python -m http.server 8791 --bind 127.0.0.1`, then open `http://127.0.0.1:8791/`. The source is `index.html` plus `site/`. Detailed page notes are in [site/README.md](site/README.md).
+
+## Hosted launch plans and waitlist
+
+The agent skill stays free; local model usage is paid through your Treg account. Planned hosted launch prices are $39 for one audit of up to 500 pages, $29/month for three audits and 1,000 pages total, and $79/month for fifteen audits and 5,000 pages total. A planned free hosted preview scans up to 100 pages and shows three complete suggestions; paid audits unlock the remainder and exports. Hosted plans are not yet available to purchase.
+
+The live Netlify form `pathworthy-waitlist` captures email, plan interest, optional website and consent. Notifications go to the configured operator inbox. Public privacy and thank-you pages are included. `python scripts/build_site.py` prepares an explicit `publish/` bundle with the splash and saved report deliverables; raw crawl data and local caches are excluded. Netlify form detection must remain enabled.
 
 ## Latest audit: DistroPixel
 

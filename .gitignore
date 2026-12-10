@@ -5,3 +5,5 @@ __pycache__/
 .venv/
 cache/
 *.tmp
+.netlify/
+publish/
