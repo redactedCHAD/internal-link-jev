@@ -14,7 +14,15 @@ The recommended foundation is Supabase Auth/Postgres/private Storage plus Stripe
 
 Run `npm ci`, `npm test`, and `npm run dev:app` to inspect the isolated app scaffold. Configure `.env` from `.env.example` to enable Supabase. The current production splash and waitlist remain unchanged; `netlify.accounts.toml` and `--include-app` opt into the new app for draft development. Hosted jobs and live billing are gated by default. No cloud account, payment product, or real user account is created just by building the scaffold.
 
-Development verification now includes real hosted Auth/RLS/private Storage, the [leased scan worker](worker/README.md), and a paid Stripe sandbox subscription delivered through the signed HTTP webhook with duplicate-delivery checks. The worker currently runs on the development machine; persistent production hosting remains pending. [Resend Free email setup](docs/EMAIL.md) is prepared for `pathworthy@seolittleton.com` and awaits sign-in/domain verification. These development checks do not mean the public product is accepting paid scans.
+Development verification now includes real hosted Auth/RLS/private Storage, the [leased scan worker](worker/README.md), and a paid Stripe sandbox subscription delivered through the signed HTTP webhook with duplicate-delivery checks. The worker currently runs on the development machine; persistent production hosting remains pending. Sign-in email delivery through Resend has been verified for `pathworthy@seolittleton.com`; see [email setup](docs/EMAIL.md). These development checks do not mean the public product is accepting paid scans.
+
+### Private Netlify trial
+
+[Open the private trial app](https://pathworthy-private-trial.netlify.app/). It is deployed to a separate Netlify project from the public splash. The invited account has one free audit of up to 100 pages; the account view shows at most three suggestions and does not expose free exports. The trial hides Checkout and paid upgrades. Sign in with the invited email address to use the scan credit. The [saved DistroPixel example](https://pathworthy-private-trial.netlify.app/examples/distropixel/out/jev-dashboard.html) is available for reviewing the report UI without spending the scan.
+
+The trial API requires `APP_ORIGIN`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `AUDIT_RUNNER_ENABLED=true`, and `TRIAL_EMAIL_ALLOWLIST` in the trial project's server environment. The app build needs `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`, and `VITE_PRIVATE_TRIAL=true`; only the Vite publishable key is sent to the browser. Build with `npm run build:app` followed by `python scripts/build_site.py --include-app --private-trial`, then deploy `publish/` and `backend/functions/` to the linked trial project. Keep the trial project separate when using Netlify CLI environment commands: its `--site` argument may not override a different project linked to the current directory.
+
+The scan worker currently runs on the development PC and uses Treg. The app stays online, but queued scans only progress while that worker and PC are running. This is a UI/UX trial, not an always-on production service or a paid launch.
 
 ## Hosted launch plans and waitlist
 
