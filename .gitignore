@@ -7,3 +7,6 @@ cache/
 *.tmp
 .netlify/
 publish/
+node_modules/
+app/dist/
+!.env.example

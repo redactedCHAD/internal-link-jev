@@ -1,0 +1,22 @@
+# Opt-in DRAFT configuration; the production netlify.toml remains unchanged.
+[build]
+  command = "npm run build:app && python scripts/build_site.py --include-app"
+  publish = "publish"
+  functions = "backend/functions"
+[dev]
+  command = "npm run dev:app"
+  targetPort = 8792
+  port = 8888
+[[redirects]]
+  from = "/app/*"
+  to = "/app/index.html"
+  status = 200
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+[[headers]]
+  for = "/api/*"
+  [headers.values]
+    Cache-Control = "no-store"

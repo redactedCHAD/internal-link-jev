@@ -1,0 +1,13 @@
+{
+  "name": "pathworthy",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev:app": "vite --config app/vite.config.js",
+    "build:app": "vite build --config app/vite.config.js",
+    "test": "node --test tests/*.test.js"
+  },
+  "engines": {"node": ">=22"},
+  "dependencies": {"@supabase/supabase-js": "^2.0.0", "stripe": "^20.0.0"},
+  "devDependencies": {"vite": "^7.0.0", "@electric-sql/pglite": "^0.3.0"}
+}

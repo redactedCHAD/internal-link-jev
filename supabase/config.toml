@@ -1,0 +1,19 @@
+project_id = "pathworthy"
+[api]
+enabled = true
+port = 54321
+schemas = ["public", "graphql_public"]
+[db]
+port = 54322
+major_version = 17
+[auth]
+enabled = true
+site_url = "http://localhost:8888"
+additional_redirect_urls = ["http://localhost:8792/app/", "http://127.0.0.1:8792/app/", "http://localhost:8888/app/"]
+enable_signup = true
+[auth.email]
+enable_signup = true
+enable_confirmations = true
+[storage]
+enabled = true
+file_size_limit = "50MiB"

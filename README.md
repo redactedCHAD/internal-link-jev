@@ -8,6 +8,12 @@ Open [Pathworthy](https://pathworthy.netlify.app), the product splash for this a
 
 Serve this repository root for a local HTTP preview: `python -m http.server 8791 --bind 127.0.0.1`, then open `http://127.0.0.1:8791/`. The source is `index.html` plus `site/`. Detailed page notes are in [site/README.md](site/README.md).
 
+## Accounts and billing scaffold
+
+The recommended foundation is Supabase Auth/Postgres/private Storage plus Stripe Checkout and Customer Portal. The account UI is in `app/`, API handlers are in `backend/functions/`, and the database migration is in `supabase/migrations/`. See [the architecture, tradeoffs, setup and launch gates](docs/ACCOUNTS.md).
+
+Run `npm ci`, `npm test`, and `npm run dev:app` to inspect the isolated app scaffold. Configure `.env` from `.env.example` to enable Supabase. The current production splash and waitlist remain unchanged; `netlify.accounts.toml` and `--include-app` opt into the new app for draft development. Hosted jobs and live billing are gated by default. No cloud account, payment product, or real user account is created just by building the scaffold.
+
 ## Hosted launch plans and waitlist
 
 The agent skill stays free; local model usage is paid through your Treg account. Planned hosted launch prices are $39 for one audit of up to 500 pages, $29/month for three audits and 1,000 pages total, and $79/month for fifteen audits and 5,000 pages total. The confirmed free preview tier includes up to 100 pages and shows three complete suggestions; paid audits unlock the remainder and exports. Hosted plans are not yet available to purchase.
