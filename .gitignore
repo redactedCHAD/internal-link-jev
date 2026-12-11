@@ -9,4 +9,8 @@ cache/
 publish/
 node_modules/
 app/dist/
+.local/
+supabase/.temp/
+supabase/.branches/
+/deno.lock
 !.env.example

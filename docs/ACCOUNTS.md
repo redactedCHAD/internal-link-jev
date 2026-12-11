@@ -1,6 +1,6 @@
 # Pathworthy account and billing foundation
 
-Status: local scaffold. The public Netlify splash and waitlist are unchanged. No Supabase project, Stripe products, webhook registration, customer charges, or production audit jobs were created by this work.
+Status: account scaffold with repeatable setup helpers. Sandbox Stripe prices and a restricted Customer Portal are configured. A hosted Pathworthy development Supabase project now has the schema, RLS policies, private output bucket and explicit sign-in redirects. Hosted Auth/RLS/Storage integration checks pass. No customer charges, webhook registration or production audit jobs were created. The public Netlify splash and waitlist are unchanged. Full browser magic-link and Stripe fulfillment integration remain unverified.
 
 ## Stack decision
 
@@ -55,12 +55,32 @@ The “one lifetime free preview” restriction is a proposed abuse-control deci
 
 ## Local setup
 
+### Hosted development project
+
+Pathworthy development project: `knfhbsoxklqdlmkeltcc` in the R3DACT organization, West US (Oregon). On December 11, 2026, the initial migration was applied as a transaction through the dashboard SQL editor. Do not blindly reapply that non-idempotent migration. It has not been recorded in Supabase CLI migration history; reconcile that history before future CLI migration pushes.
+
+Database inspection returned **8 tables, 8 with RLS, 5 policies, private outputs = true**. The browser-safe key successfully reached Auth settings; email login is enabled, automatic email confirmation is disabled, and an anonymous audit read returned 401. These checks do not prove authenticated account isolation or output delivery.
+
+The explicit hosted integration run subsequently passed: two real QA accounts sign in through Auth, a seven-suggestion saved audit exposes only three suggestions to its free owner, the other account sees no audits or suggestions, direct Storage access is denied, a synthetic database unlock exposes all seven results, only the paid owner obtains a working 60-second download URL, a separately issued expired URL is rejected, logout revokes refresh, and an invalid bearer token is denied. The QA users and imported fixture remain in the development project. This test uses no real payment and does not prove Stripe fulfillment, browser email delivery, or access-token expiry.
+
+A second run with `VERIFY_HTTP_ORIGIN=http://localhost:8888` passed through the actual Netlify Dev endpoints. It also opened an unpaid sandbox $39 Checkout for the owned preview, confirmed results remained limited to three, opened the restricted Customer Portal and expired the Checkout without payment. This mode creates a sandbox customer and retains QA fixtures. It does not complete payment or exercise webhooks. The browser sign-in page was checked with the configured project; no magic-link email was sent.
+
+The Site URL is `https://pathworthy.netlify.app/app/`. Exact redirect URLs are that URL, `http://localhost:8888/app/` and `http://127.0.0.1:8792/app/`. Production accounts are not deployed. Custom SMTP remains unconfigured.
+
+The server variable `SUPABASE_SERVICE_ROLE_KEY` also accepts the newer `sb_secret_...` key through the Supabase SDK. Keep it server-only; use the `sb_publishable_...` key for `VITE_SUPABASE_PUBLISHABLE_KEY`.
+
+### Local Docker alternative
+
 1. `npm ci`; Node 22+ is required. `npm run dev:app` opens the isolated app at `http://127.0.0.1:8792/app/`.
 2. Copy `.env.example` to ignored `.env`; supply a Supabase URL and publishable key for the browser. Server keys have no `VITE_` prefix. Do not put Stripe/service-role keys into a Vite variable.
-3. Start Supabase locally with its CLI and Docker, or create a development Supabase project. Apply `supabase/migrations/202612100001_accounts.sql`. Local config includes email confirmations and approved localhost callbacks. The migration provisions new **and existing** auth users.
+3. Start Docker Desktop, then `npx supabase start` using the pinned development dependency. Initial startup pulls substantial Docker images and applies `supabase/migrations/202612100001_accounts.sql`. Run `npm run setup:local` to save local credentials to ignored `.env` without printing them or replacing Stripe settings. Alternatively, configure a development Supabase project and apply the migration there. Local config includes email confirmations and approved localhost callbacks. The migration provisions new **and existing** auth users.
 4. Configure magic-link redirects for `/app/` on the dev origin. Production will need `https://pathworthy.netlify.app/app/` and custom SMTP. Supabase's default email delivery is restricted; do not treat it as production SMTP.
-5. Use `netlify dev --port 8888` with the opt-in configuration below to exercise the app and same-origin functions together. Set `APP_ORIGIN` to exactly that browser origin. Plain Vite serves the UI only; `/api` routes require Netlify Dev.
+5. With Netlify CLI installed, use `npm run dev:full` to run Vite and the opt-in API together at `http://localhost:8888/app/`. Set `APP_ORIGIN` to exactly that browser origin. Plain Vite serves the UI only; `/api` routes require Netlify Dev.
 6. `npm test` runs real PostgreSQL policy/transaction checks using embedded PGlite, plus HTTP authentication/signature tests. `npm run build:app` compiles the app. These checks do not replace a full Supabase Auth/Storage/Stripe integration test.
+
+After local Supabase is healthy, run `npm run verify:accounts`. Hosted development execution requires `npm run verify:accounts -- --project-ref <development-project-ref>` matching the configured URL. This creates two QA users plus a saved DistroPixel fixture in the selected development project. It checks real Auth login/logout, cross-account RLS, three-row preview access, private Storage denial, a **synthetic database unlock**, signed downloads and URL expiry. It retains the fixture and writes a metadata-only report under ignored `.local/`. It does not verify Stripe fulfillment, browser magic links, or access-token expiry. Do not run against a production customer database.
+
+If Docker reports a read-only filesystem, stop retrying image pulls and repair the Docker storage/host-space issue first. Do not reset Docker or remove volumes as an automatic setup step. Local startup and the integration script remain blocked until the engine is healthy.
 
 ### Opt-in app build
 
@@ -68,7 +88,7 @@ The current splash deployment is intentionally untouched. To enable the app in a
 
 ### Stripe test setup
 
-Create **test-mode** prices: USD 3900 one-time, USD 2900/month, USD 7900/month. Put the IDs in the three server environment variables. The server verifies price amount, currency and recurrence before opening Checkout. Use the Portal for payment methods and cancel-at-period-end. Do not enable mid-period price switches, quantities, prorations or multi-item subscriptions yet.
+Set `STRIPE_SECRET_KEY=sk_test_...` in ignored `.env`, then run `npm run setup:stripe:test`. The helper refuses live keys, reuses lookup-key prices, and saves the three price IDs plus `STRIPE_PORTAL_CONFIGURATION` locally without printing the secret. It configures USD 3900 one-time, USD 2900/month and USD 7900/month, plus a portal limited to payment methods, invoices and cancel-at-period-end. It creates no customers or payments. The server verifies price amount, currency and recurrence before opening Checkout and requires the explicit portal configuration. Do not enable mid-period price switches, quantities, prorations or multi-item subscriptions yet.
 
 Run `stripe listen --forward-to localhost:8888/api/stripe-webhook`. Subscribe to `checkout.session.completed`, `checkout.session.async_payment_succeeded` and `invoice.paid`. Only verified paid events grant credits. Unpaid/failed sessions and the Checkout success redirect grant nothing. Invoice grants use the invoice line's service period and deduplicate by subscription/period. Current payment state is re-fetched from Stripe rather than trusting a stale event payload alone.
 
