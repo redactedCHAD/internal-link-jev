@@ -9,6 +9,8 @@
     "setup:local": "node scripts/configure_local.mjs",
     "setup:stripe:test": "node --env-file=.env scripts/configure_stripe_test.mjs",
     "verify:accounts": "node --env-file=.env scripts/verify_accounts.mjs",
+    "worker": "node --env-file=.env worker/runner.mjs",
+    "stripe:listen:test": "node --env-file=.env scripts/listen_stripe_test.mjs",
     "dev:full": "netlify dev --framework \"#custom\" --command \"npm run dev:app\" --target-port 8792 --port 8888 --functions backend/functions"
   },
   "engines": {

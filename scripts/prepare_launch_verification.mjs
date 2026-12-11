@@ -1,0 +1,26 @@
+/** Development-only live worker + sandbox Checkout preparation. No live billing. */
+import {createClient} from '@supabase/supabase-js';
+import {randomBytes,randomUUID} from 'node:crypto';
+import {execFileSync} from 'node:child_process';
+import {mkdir,writeFile} from 'node:fs/promises';
+if(process.env.SUPABASE_URL!=='https://knfhbsoxklqdlmkeltcc.supabase.co'||!process.env.STRIPE_SECRET_KEY?.startsWith('sk_test_'))throw Error('Only the configured Pathworthy development project and Stripe sandbox may be used.');
+const options={auth:{persistSession:false,autoRefreshToken:false}},db=createClient(process.env.SUPABASE_URL,process.env.SUPABASE_SERVICE_ROLE_KEY,options);
+const check=r=>{if(r.error)throw r.error;return r.data;};
+const run=randomUUID().slice(0,8),email=`pathworthy-launch-${run}@example.test`,password=randomBytes(24).toString('base64url');
+const created=check(await db.auth.admin.createUser({email,password,email_confirm:true,user_metadata:{purpose:'launch-integration-verification'}}));
+const id=created.user.id,client=createClient(process.env.SUPABASE_URL,process.env.VITE_SUPABASE_PUBLISHABLE_KEY,options);
+const session=check(await client.auth.signInWithPassword({email,password})).session;
+const workerAudit=check(await db.rpc('reserve_audit',{p_account:id,p_url:'https://distropixel.com/',p_pages:10,p_request:randomUUID()}));
+console.log(`Queued development worker audit ${workerAudit}. Model spend cap $0.10.`);
+execFileSync(process.execPath,['worker/runner.mjs','--once'],{env:{...process.env,WORKER_ENABLED:'true',WORKER_MAX_COST_USD:'0.10'},stdio:['ignore','inherit','inherit']});
+const worker=check(await db.from('audits').select('id,status,page_count,suggestion_count,error_message').eq('id',workerAudit).single());
+if(worker.status!=='complete')throw Error(`Worker test did not complete (${worker.status}). Inspect the isolated .local/worker job logs.`);
+execFileSync(process.execPath,['scripts/import_saved_audit.mjs','--account-id',id,'--dir','examples/distropixel','--access','preview'],{env:process.env,stdio:['ignore','pipe','pipe']});
+const audit=check(await db.from('audits').select('id').eq('account_id',id).neq('id',workerAudit).single());
+const response=await fetch('http://localhost:8888/api/checkout',{method:'POST',headers:{Origin:'http://localhost:8888',Authorization:`Bearer ${session.access_token}`,'Content-Type':'application/json'},body:JSON.stringify({plan:'audit',auditId:audit.id})});
+if(response.status!==200)throw Error(`Checkout setup failed (${response.status})`);
+const checkout=await response.json();
+await mkdir('.local',{recursive:true});
+await writeFile('.local/launch-verification.json',JSON.stringify({run,accountId:id,email,worker,auditId:audit.id,checkoutId:new URL(checkout.url).pathname.split('/').pop(),checkoutUrl:checkout.url,preparedAt:new Date().toISOString()},null,2));
+await client.auth.signOut();
+console.log('Live worker test passed. Sandbox Checkout is ready in ignored .local/launch-verification.json. No payment has been made.');

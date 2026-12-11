@@ -1,6 +1,6 @@
 # Pathworthy account and billing foundation
 
-Status: account scaffold with repeatable setup helpers. Sandbox Stripe prices and a restricted Customer Portal are configured. A hosted Pathworthy development Supabase project now has the schema, RLS policies, private output bucket and explicit sign-in redirects. Hosted Auth/RLS/Storage integration checks pass. No customer charges, webhook registration or production audit jobs were created. The public Netlify splash and waitlist are unchanged. Full browser magic-link and Stripe fulfillment integration remain unverified.
+Status: hosted development Auth/RLS/Storage, a scan worker and sandbox subscription fulfillment are verified. The worker runs on the development machine; it is not an always-on cloud service. A real $29 sandbox invoice delivered through the official Stripe CLI and signed HTTP webhook granted one Solo allowance; five concurrent replays did not duplicate it. No live money was charged. Resend setup and one-off Checkout payment completion remain pending browser steps. The public Netlify splash and waitlist are unchanged.
 
 ## Stack decision
 
@@ -23,7 +23,7 @@ flowchart LR
   E -->|Signed webhook| D
   D -->|Atomic payment grant| C
   D -->|Atomic quota reservation| C
-  W[Separate Python worker - next milestone] -->|Claim queued audit| C
+  W[Separate Node/Python worker] -->|Claim queued audit with lease| C
   W --> T[Treg / Jev]
   W --> S[Private output bucket]
   D -->|Ownership and paid-access check| S
@@ -35,7 +35,7 @@ flowchart LR
 - `/app/`: email magic-link sign-in, sign-out, audit library, saved suggestions, file-download controls, Checkout and portal buttons. With no environment it displays an honest configuration screen; it does not simulate an account or a scan.
 - Netlify endpoints: `/api/checkout`, `/api/billing-portal`, `/api/audits`, `/api/download`, `/api/stripe-webhook`. Every user endpoint verifies the bearer token against Supabase Auth, requires a confirmed email, and checks same-origin POSTs. Stripe webhook verification uses the unparsed request body.
 - Migration: accounts, customer mapping, allowances, audits, suggestion rows, private artifacts, payment grants and Stripe event receipts. Browser clients cannot write quota, billing or access state.
-- Atomic audit reservations: an account row lock serializes quota consumption; an account/request UUID makes request retries idempotent. Paid allowances are used before the lifetime free credit. Full reserved page capacity is charged up front; actual-page reconciliation and failure refunds are worker work.
+- Atomic audit reservations: an account row lock serializes quota consumption; an account/request UUID makes request retries idempotent. Paid allowances are used before the lifetime free credit. The worker reconciles actual pages on completion and restores reservations once on terminal failure.
 - Atomic payment grants: both the Stripe event and payment/period source are deduplicated. One-off payments grant one scan or unlock a selected completed preview. Two real purchases for the same already-unlocked preview preserve the second purchase as a scan credit.
 - Downloads: private bucket, no direct browser Storage policies, ownership/full-access checks, 60-second attachment URLs. HTML files are downloaded, not injected into the account app.
 - `scripts/import_saved_audit.mjs`: an admin-only bridge to import an existing audit's suggestions and private CSV/XLSX/HTML outputs for an existing account. It never charges Stripe or calls Treg.
@@ -96,7 +96,15 @@ The scaffold rejects `sk_live_` unless `ENABLE_LIVE_BILLING=true`. Do not set th
 
 ## Worker contract and next milestones
 
-The worker is not implemented here. `AUDIT_RUNNER_ENABLED=false` keeps scan requests closed. A future worker must:
+Implemented and verified development worker: see [worker/README.md](../worker/README.md). The second migration adds job fencing/leases, heartbeat/recovery, atomic publication and quota reconciliation. Its hosted development migration is already applied. The worker’s HTML-only crawl replaces the local skill’s unrestricted network path. A ten-page DistroPixel reservation completed with nine successful pages, 35 Jev judgments, $0.0011 of model use and zero final suggestions after anchor filtering. All three exports were stored privately.
+
+`npm run stripe:listen:test` runs the official locally installed Stripe CLI with the sandbox key supplied through the environment, saves the signing secret without printing it, and forwards paid Checkout/invoice events to Netlify Dev. Restart Netlify Dev after initial signing-secret setup. `scripts/verify_stripe_subscription.mjs` exercised a real paid sandbox subscription, the actual signed delivery and five concurrent signed replays, then cancelled the sandbox subscription. It does not verify the pending one-off Checkout payment, renewals, refunds or disputes. Public webhook registration is still pending deployment.
+
+The one-off webhook requires the configured single $39 line item, quantity one and an exact $39 total. Paid zero-dollar subscription invoices grant no allowance. Full lifecycle handling and overlap prevention remain live-billing gates.
+
+Email setup uses Resend Free and the requested sender `pathworthy@seolittleton.com`: see [EMAIL.md](EMAIL.md). The branded template is prepared, but no SMTP delivery is claimed until domain verification and an actual inbox test pass.
+
+`AUDIT_RUNNER_ENABLED=false` keeps public scan requests closed. The original production requirements below remain the review checklist; the implementation above covers job leasing, bounded HTML fetching, isolated stages, private publication and quota reconciliation. Persistent deployment, retention/deletion, abuse/spend controls and operational monitoring remain unfinished:
 
 1. Atomically claim a queued job with a lease, heartbeat, and stale-job recovery. Never run a crawl inside a foreground Netlify request. Deploy a Docker/Python worker separately; evaluate the cost of model loading, rendered Chromium and Treg concurrency before choosing a host.
 2. Validate DNS and reject private, loopback, link-local and cloud-metadata IPs for **every** fetch and redirect. Pin resolutions, block non-HTTPS schemes/ports, bound redirects, response bytes and time. Apply limits to sitemap indexes and rendered-browser subrequests as well. The input hostname check in `server/policy.js` is not complete SSRF protection.

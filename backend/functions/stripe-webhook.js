@@ -14,7 +14,7 @@ export default async req=>{
    const session=await billing.checkout.sessions.retrieve(object.id,{expand:['line_items']});
    if(session.mode!=='payment'||session.payment_status!=='paid')return json({received:true});
    const price=session.line_items?.data?.[0]?.price;
-   if(price?.id!==process.env.STRIPE_PRICE_AUDIT||price.unit_amount!==3900||session.currency!=='usd')throw Error('Unknown one-off price');
+   if(price?.id!==process.env.STRIPE_PRICE_AUDIT||price.unit_amount!==3900||session.currency!=='usd'||session.amount_total!==3900||session.line_items?.data?.length!==1||session.line_items.data[0].quantity!==1)throw Error('Unknown one-off price or payment amount');
    const owner=check(await db.from('billing_customers').select('account_id').eq('stripe_customer_id',typeof session.customer==='string'?session.customer:session.customer.id).single());
    if(owner.account_id!==session.metadata.account_id)throw Error('Customer metadata mismatch');
    check(await db.rpc('grant_payment',{p_event:event.id,p_type:event.type,p_account:owner.account_id,
@@ -22,7 +22,8 @@ export default async req=>{
   }
   if(event.type==='invoice.paid'){
    const invoice=await billing.invoices.retrieve(object.id);
-   if(invoice.status!=='paid')return json({received:true});
+   // Trial/zero-dollar invoices grant no paid allowance. Free previews are separate.
+   if(invoice.status!=='paid'||invoice.amount_paid<=0)return json({received:true});
    const customerId=typeof invoice.customer==='string'?invoice.customer:invoice.customer.id;
    const owner=check(await db.from('billing_customers').select('account_id').eq('stripe_customer_id',customerId).single());
    // Stripe's current API puts subscription details under parent. Older events
