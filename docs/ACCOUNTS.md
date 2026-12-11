@@ -1,6 +1,6 @@
 # Pathworthy account and billing foundation
 
-Status: hosted development Auth/RLS/Storage, a scan worker and sandbox subscription fulfillment are verified. The worker runs on the development machine; it is not an always-on cloud service. A real $29 sandbox invoice delivered through the official Stripe CLI and signed HTTP webhook granted one Solo allowance; five concurrent replays did not duplicate it. No live money was charged. Resend setup and one-off Checkout payment completion remain pending browser steps. The public Netlify splash and waitlist are unchanged.
+Status: hosted development Auth/RLS/Storage, a scan worker and sandbox subscription fulfillment are verified. The worker runs on the development machine; it is not an always-on cloud service. A real $29 sandbox invoice delivered through the official Stripe CLI and signed HTTP webhook granted one Solo allowance; five concurrent replays did not duplicate it. No live money was charged. Resend SMTP and inbox delivery are verified; browser magic-link sign-in and one-off Checkout payment completion remain pending. The public Netlify splash and waitlist are unchanged.
 
 ## Stack decision
 
@@ -65,7 +65,7 @@ The explicit hosted integration run subsequently passed: two real QA accounts si
 
 A second run with `VERIFY_HTTP_ORIGIN=http://localhost:8888` passed through the actual Netlify Dev endpoints. It also opened an unpaid sandbox $39 Checkout for the owned preview, confirmed results remained limited to three, opened the restricted Customer Portal and expired the Checkout without payment. This mode creates a sandbox customer and retains QA fixtures. It does not complete payment or exercise webhooks. The browser sign-in page was checked with the configured project; no magic-link email was sent.
 
-The Site URL is `https://pathworthy.netlify.app/app/`. Exact redirect URLs are that URL, `http://localhost:8888/app/` and `http://127.0.0.1:8792/app/`. Production accounts are not deployed. Custom SMTP remains unconfigured.
+The Site URL is `https://pathworthy.netlify.app/app/`. Exact redirect URLs are that URL, `http://localhost:8888/app/` and `http://127.0.0.1:8792/app/`. Production accounts are not deployed. Resend custom SMTP is configured and inbox delivery was verified; browser link completion remains pending.
 
 The server variable `SUPABASE_SERVICE_ROLE_KEY` also accepts the newer `sb_secret_...` key through the Supabase SDK. Keep it server-only; use the `sb_publishable_...` key for `VITE_SUPABASE_PUBLISHABLE_KEY`.
 
@@ -102,7 +102,7 @@ Implemented and verified development worker: see [worker/README.md](../worker/RE
 
 The one-off webhook requires the configured single $39 line item, quantity one and an exact $39 total. Paid zero-dollar subscription invoices grant no allowance. Full lifecycle handling and overlap prevention remain live-billing gates.
 
-Email setup uses Resend Free and the requested sender `pathworthy@seolittleton.com`: see [EMAIL.md](EMAIL.md). The branded template is prepared, but no SMTP delivery is claimed until domain verification and an actual inbox test pass.
+Email setup uses Resend Free and the requested sender `pathworthy@seolittleton.com`: see [EMAIL.md](EMAIL.md). The domain is verified, branded template is configured, and an authorized test reached Gmail with SPF, DKIM and DMARC passing. Browser link completion remains pending.
 
 `AUDIT_RUNNER_ENABLED=false` keeps public scan requests closed. The original production requirements below remain the review checklist; the implementation above covers job leasing, bounded HTML fetching, isolated stages, private publication and quota reconciliation. Persistent deployment, retention/deletion, abuse/spend controls and operational monitoring remain unfinished:
 
