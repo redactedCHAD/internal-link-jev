@@ -33,7 +33,7 @@ async function run(command,args,env,signal,timeout=720000){
 async function job(work){
  if(!/^[a-f0-9-]{36}$/.test(work.id)||!/^[a-f0-9-]{36}$/.test(work.lease_token))throw Error('Invalid job identifier');
  const dir=join(dataRoot,work.id);await mkdir(dir,{recursive:true});
- const env={...Object.fromEntries(Object.entries(process.env).filter(([key])=>! /^(STRIPE_|SUPABASE_|VITE_|RESEND_|SMTP_)/.test(key))),JEV_WORKDIR:dir,PYTHONIOENCODING:'utf-8',TOKENIZERS_PARALLELISM:'false'};
+ const env={...Object.fromEntries(Object.entries(process.env).filter(([key])=>! /^(STRIPE_|SUPABASE_|VITE_|RESEND_|SMTP_)/.test(key))),JEV_WORKDIR:dir,PYTHONIOENCODING:'utf-8',PYTHONUTF8:'1',TOKENIZERS_PARALLELISM:'false'};
  // Per-audit data/cache survives lease retries, never shared across accounts.
  await copyFile(join(root,'skills','jev-internal-links','config.template.yaml'),join(dir,'config.yaml'));
  const abort=new AbortController();let leaseLost=false,heartbeatBusy=false;

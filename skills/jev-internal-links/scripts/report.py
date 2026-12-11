@@ -19,15 +19,15 @@ OUT = HERE / "out"
 
 
 def main():
-    links = json.loads(LINKS.read_text())
-    pages = {p["canon"]: p for p in json.loads(PAGES.read_text())}
+    links = json.loads(LINKS.read_text(encoding="utf-8"))
+    pages = {p["canon"]: p for p in json.loads(PAGES.read_text(encoding="utf-8"))}
     OUT.mkdir(exist_ok=True)
 
     links.sort(key=lambda x: (x["source_canon"], x["p_i"]))
 
     # CSV for approval.
     csv_path = OUT / "internal-links.csv"
-    with csv_path.open("w", newline="") as f:
+    with csv_path.open("w", newline="", encoding="utf-8-sig") as f:
         w = csv.writer(f)
         w.writerow(["approve", "action", "confidence", "source_url",
                     "paragraph_no", "anchor_text", "target_url",
@@ -131,7 +131,7 @@ reworded: the anchor is text already on the page.</p>
 {''.join(rows)}
 </body></html>"""
 
-    (OUT / "internal-links.html").write_text(doc)
+    (OUT / "internal-links.html").write_text(doc, encoding="utf-8")
     print(f"wrote {csv_path}")
     print(f"wrote {OUT / 'internal-links.html'}")
     print(f"{len(links)} links across {len(by_source)} source pages")

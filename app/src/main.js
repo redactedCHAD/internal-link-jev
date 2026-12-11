@@ -20,11 +20,12 @@ function library(){
  $('scan').onsubmit=e=>{e.preventDefault();const input={url:$('site').value,pageLimit:Number($('pages').value),requestKey:crypto.randomUUID()};action(async()=>{const result=await api('/api/audits',input);message=`Audit ${result.id} queued.`;await load();});};
 }
 async function load(){
- const [a,g]=await Promise.all([db.from('audits').select('id,site_url,status,page_limit,page_count,suggestion_count,full_access,created_at').order('created_at',{ascending:false}).limit(100),db.from('allowances').select('*')]);
+ const [a,g]=await Promise.all([db.from('audits').select('id,site_url,status,page_limit,page_count,suggestion_count,full_access,error_message,created_at').order('created_at',{ascending:false}).limit(100),db.from('allowances').select('*')]);
  if(a.error||g.error)throw a.error||g.error;audits=a.data;allowances=g.data;library();
 }
 async function detail(id){
  selected=audits.find(a=>a.id===id);if(!selected)return;
+ if(selected.status==='failed'){$('auditDetail').innerHTML=`<section class="detail"><div class="section-title"><h2>Audit could not complete</h2><button id="closeDetail">Close</button></div><p>${esc(selected.error_message||'The scan could not be completed.')}</p></section>`;$('closeDetail').onclick=()=>{$('auditDetail').replaceChildren();selected=null;};return;}
  const [s,f]=await Promise.all([db.from('audit_suggestions').select('rank,source_url,target_url,anchor,paragraph').eq('audit_id',id).order('rank'),db.from('audit_artifacts').select('id,kind,filename,bytes').eq('audit_id',id)]);
  if(s.error||f.error)throw s.error||f.error;
  $('auditDetail').innerHTML=`<section class="detail"><div class="section-title"><h2>${selected.full_access?'Audit results':'Your first three suggestions'}</h2><button id="closeDetail">Close</button></div>${s.data.map(r=>`<article><span class="label">Suggestion ${r.rank}</span><h3>${esc(r.anchor)}</h3><p>${esc(r.paragraph)}</p><code>${esc(r.source_url)}</code><span class="to">Suggested destination</span><code>${esc(r.target_url)}</code></article>`).join('')||'<p>Results are not available yet.</p>'}${selected.full_access?'<h3>Saved downloads</h3>'+f.data.map(file=>`<button class="secondary" data-file="${esc(file.id)}">Download ${esc(file.kind.toUpperCase())}</button>`).join(''):(trial?'<p>Free preview: up to three suggestions are shown.</p>':'<p>Unlock the remaining suggestions and exports for $39.</p><button class="primary" id="unlock">Unlock this audit</button>')}</section>`;

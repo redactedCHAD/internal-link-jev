@@ -27,7 +27,7 @@ from fit import fit_filter
 HERE = WORKDIR  # data/, cache/, out/ and config.yaml live where you run it
 DATA = HERE / "data"
 OUT = HERE / "out"
-CFG = yaml.safe_load((HERE / "config.yaml").read_text())
+CFG = yaml.safe_load((HERE / "config.yaml").read_text(encoding="utf-8"))
 template_name = (CFG.get("dashboard") or {}).get("template")
 TEMPLATE = (HERE / template_name) if template_name else Path(__file__).parent / "dashboard_template.html"
 
@@ -76,17 +76,17 @@ def classify(ans, cand, th):
 
 
 def build_rows(compare_path=None):
-    judgements = json.loads((DATA / "judgements.json").read_text())
+    judgements = json.loads((DATA / "judgements.json").read_text(encoding="utf-8"))
     alloc = {(c["source_canon"], c["p_i"]): c
-             for c in json.loads((DATA / "allocation.json").read_text())}
+             for c in json.loads((DATA / "allocation.json").read_text(encoding="utf-8"))}
     links = {(c["source_canon"], c["p_i"]): c
-             for c in json.loads((DATA / "links.json").read_text())}
-    caplog = json.loads((DATA / "cap_log.json").read_text())
+             for c in json.loads((DATA / "links.json").read_text(encoding="utf-8"))}
+    caplog = json.loads((DATA / "cap_log.json").read_text(encoding="utf-8"))
     th = CFG["thresholds"]
 
     prev = {}
     if compare_path:
-        for r in json.loads(Path(compare_path).read_text()):
+        for r in json.loads(Path(compare_path).read_text(encoding="utf-8")):
             a = r.get("response", {}).get("answers")
             if a:
                 prev[(r["candidate"]["source_canon"], r["candidate"]["p_i"])] = a
@@ -302,7 +302,7 @@ def summarise(rows, compare):
         "site": urlparse(rows[0]["source_url"]).netloc if rows else "",
         "date": date.today().isoformat(),
         "model": next((r["model"] for r in rows if r["model"]), ""),
-        "pages": len(json.loads((DATA / "pages.json").read_text())),
+        "pages": len(json.loads((DATA / "pages.json").read_text(encoding="utf-8"))),
         "decisions": len(rows),
         "cost": round(sum(r["cost"] for r in rows), 4),
         "tokens": sum(r["tokens"] for r in rows),
