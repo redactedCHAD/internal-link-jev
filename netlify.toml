@@ -1,6 +1,12 @@
 [build]
-  command = "python scripts/build_site.py"
+  command = "npm run build:app && python scripts/build_site.py --include-app"
   publish = "publish"
+  functions = "backend/functions"
+
+[build.environment]
+  NODE_VERSION = "22"
+  # Keep the public build in invited beta while paid-launch gates are pending.
+  VITE_PRIVATE_TRIAL = "true"
 
 [[headers]]
   for = "/*"

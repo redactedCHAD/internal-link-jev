@@ -18,15 +18,21 @@ Development verification now includes real hosted Auth/RLS/private Storage, the 
 
 ### Private Netlify trial
 
-[Open the private trial app](https://pathworthy-private-trial.netlify.app/). It is deployed to a separate Netlify project from the public splash. The invited account has one free audit of up to 100 pages; the account view shows at most three suggestions and does not expose free exports. The trial hides Checkout and paid upgrades. Sign in with the invited email address to use the scan credit. The [saved DistroPixel example](https://pathworthy-private-trial.netlify.app/examples/distropixel/out/jev-dashboard.html) is available for reviewing the report UI without spending the scan.
+[Open the private trial app](https://pathworthy-private-trial.netlify.app/). It is deployed to a separate Netlify project from the public splash. The invited account has one free audit of up to 100 pages; the account view shows at most five suggestions and offers PDF/Markdown exports of those visible findings. The trial hides Checkout and paid upgrades. Sign in with the invited email address to use the scan credit. The [saved DistroPixel example](https://pathworthy-private-trial.netlify.app/examples/distropixel/out/jev-dashboard.html) is available for reviewing the report UI without spending the scan.
 
 The trial API requires `APP_ORIGIN`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `AUDIT_RUNNER_ENABLED=true`, and `TRIAL_EMAIL_ALLOWLIST` in the trial project's server environment. The app build needs `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`, and `VITE_PRIVATE_TRIAL=true`; only the Vite publishable key is sent to the browser. Build with `npm run build:app` followed by `python scripts/build_site.py --include-app --private-trial`, then deploy `publish/` and `backend/functions/` to the linked trial project. Keep the trial project separate when using Netlify CLI environment commands: its `--site` argument may not override a different project linked to the current directory.
 
 The scan worker currently runs on the development PC and uses Treg. The app stays online, but queued scans only progress while that worker and PC are running. This is a UI/UX trial, not an always-on production service or a paid launch.
 
+## Dashboard, PDF findings and agent handoff
+
+[Explore the five-suggestion sample](https://pathworthy.netlify.app/app/?sample=distropixel). The full dashboard shows audit metrics, searchable suggestion cards, destination grouping, source copy, confidence, local review choices and a tutorial. Five suggestions are visible; additional rows are blurred placeholders with their actual URLs and copy excluded from the browser payload. Free accounts use the same five-suggestion boundary in database RLS.
+
+The top **PDF findings** and **Agent handoff .md** buttons create a styled, paginated findings report and a standalone implementation brief for Codex, Claude Code or a web developer. Preview exports include the five visible suggestions; unlocked audits include all saved suggestions. Reopen a saved audit to regenerate either format. See [report behavior and verification](docs/REPORTS.md).
+
 ## Hosted launch plans and waitlist
 
-The agent skill stays free; local model usage is paid through your Treg account. Planned hosted launch prices are $39 for one audit of up to 500 pages, $29/month for three audits and 1,000 pages total, and $79/month for fifteen audits and 5,000 pages total. The confirmed free preview tier includes up to 100 pages and shows three complete suggestions; paid audits unlock the remainder and exports. Hosted plans are not yet available to purchase.
+The agent skill stays free; local model usage is paid through your Treg account. Planned hosted launch prices are $39 for one audit of up to 500 pages, $29/month for three audits and 1,000 pages total, and $79/month for fifteen audits and 5,000 pages total. The confirmed free preview tier includes up to 100 pages and shows five complete suggestions; paid audits unlock the remainder and complete exports. Hosted plans are not yet available to purchase.
 
 The live Netlify form `pathworthy-waitlist` captures email, plan interest, optional website and consent. Notifications go to the configured operator inbox. Public privacy and thank-you pages are included. `python scripts/build_site.py` prepares an explicit `publish/` bundle with the splash and saved report deliverables; raw crawl data and local caches are excluded. Netlify form detection must remain enabled.
 

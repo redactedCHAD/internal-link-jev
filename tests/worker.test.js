@@ -14,6 +14,7 @@ before(async()=>{
  create schema storage;create table storage.buckets(id text primary key,name text,public boolean,file_size_limit bigint);`);
  await db.exec((await readFile('supabase/migrations/202612100001_accounts.sql','utf8')).replace('create extension if not exists pgcrypto;',''));
  await db.exec(await readFile('supabase/migrations/202612110001_worker.sql','utf8'));
+ await db.exec(await readFile('supabase/migrations/202612120001_preview_five.sql','utf8'));
 });
 after(()=>db.close());
 async function queue(){const id=randomUUID();await db.query('insert into auth.users values($1)',[id]);const audit=(await rows('select reserve_audit($1,$2,100,$3) id',[id,'https://distropixel.com',randomUUID()]))[0].id;return {id,audit};}

@@ -1,6 +1,8 @@
 # Pathworthy account and billing foundation
 
-Status: hosted development Auth/RLS/Storage, a scan worker and sandbox subscription fulfillment are verified. The worker runs on the development machine; it is not an always-on cloud service. A real $29 sandbox invoice delivered through the official Stripe CLI and signed HTTP webhook granted one Solo allowance; five concurrent replays did not duplicate it. No live money was charged. Resend SMTP and inbox delivery are verified; browser magic-link sign-in and one-off Checkout payment completion remain pending. The public Netlify splash and waitlist are unchanged.
+Current December 12 dashboard update: the account report and public sample share the full product dashboard, five suggestions are visible in previews, and top buttons generate styled PDF and Markdown handoffs from authorized rows. `202612120001_preview_five.sql` was applied and inspected in hosted Supabase. Preview downloads contain only visible rows; private worker files and hidden suggestions remain paid. PDF/Markdown are generated on demand from saved rows. See [report details](REPORTS.md).
+
+Previous foundation verification: hosted development Auth/RLS/Storage, a scan worker and sandbox subscription fulfillment are verified. The worker runs on the development machine; it is not an always-on cloud service. A real $29 sandbox invoice delivered through the official Stripe CLI and signed HTTP webhook granted one Solo allowance; five concurrent replays did not duplicate it. No live money was charged. Resend SMTP and inbox delivery are verified; browser magic-link sign-in and one-off Checkout payment completion remain pending. The public splash remains the marketing entry point.
 
 ## Stack decision
 
@@ -44,14 +46,14 @@ flowchart LR
 
 | Offer | Allowance | Results |
 |---|---|---|
-| Free preview | One lifetime scan, up to 100 reserved pages | First 3 suggestions; no exports |
+| Free preview | One lifetime scan, up to 100 reserved pages | First 5 suggestions; preview PDF and Markdown exports |
 | One-off, $39 | One scan, up to 500 reserved pages; or unlock one existing completed preview | All suggestions and exports for that audit |
 | Solo, $29/month | 3 scans and 1,000 reserved pages per paid billing period | Full results on scans funded by that period |
 | Agency, $79/month | 15 scans and 5,000 reserved pages per paid billing period | Full results on scans funded by that period |
 
 One account/user is the initial ownership boundary. Agency currently means allowance across sites, **not** team seats or client sharing. Workspace membership/invites are a later migration. Unlocking an existing preview reveals only the pages it already scanned; it does not retroactively scan 500 pages. Paid historical audit access persists after subscription expiry. The quota is pages **and** scans, not a per-scan allowance equal to the monthly total.
 
-The “one lifetime free preview” restriction is a proposed abuse-control decision for this scaffold; it needs product approval before public launch. Sign-in and email verification are required. Add per-account/domain/IP rate limits before enabling hosted jobs. Don't expose all suggestion rows to the browser and merely blur the fourth result: RLS must enforce rank <= 3. No free account receives raw complete JSON or a public report URL.
+The “one lifetime free preview” restriction is a proposed abuse-control decision for this scaffold; it needs product approval before public launch. Sign-in and email verification are required. Add per-account/domain/IP rate limits before enabling hosted jobs. Do not expose all suggestion rows to the browser and merely blur the sixth result: RLS must enforce rank <= 5. No free account receives raw complete JSON or a complete private report URL. Free PDF/Markdown exports include only the five visible suggestions.
 
 ## Local setup
 
@@ -61,11 +63,11 @@ Pathworthy development project: `knfhbsoxklqdlmkeltcc` in the R3DACT organizatio
 
 Database inspection returned **8 tables, 8 with RLS, 5 policies, private outputs = true**. The browser-safe key successfully reached Auth settings; email login is enabled, automatic email confirmation is disabled, and an anonymous audit read returned 401. These checks do not prove authenticated account isolation or output delivery.
 
-The explicit hosted integration run subsequently passed: two real QA accounts sign in through Auth, a seven-suggestion saved audit exposes only three suggestions to its free owner, the other account sees no audits or suggestions, direct Storage access is denied, a synthetic database unlock exposes all seven results, only the paid owner obtains a working 60-second download URL, a separately issued expired URL is rejected, logout revokes refresh, and an invalid bearer token is denied. The QA users and imported fixture remain in the development project. This test uses no real payment and does not prove Stripe fulfillment, browser email delivery, or access-token expiry.
+The explicit hosted integration run subsequently passed: two real QA accounts sign in through Auth, a seven-suggestion saved audit exposes only five suggestions to its free owner, the other account sees no audits or suggestions, direct Storage access is denied, a synthetic database unlock exposes all seven results, only the paid owner obtains a working 60-second download URL, a separately issued expired URL is rejected, logout revokes refresh, and an invalid bearer token is denied. The QA users and imported fixture remain in the development project. This test uses no real payment and does not prove Stripe fulfillment, browser email delivery, or access-token expiry.
 
-A second run with `VERIFY_HTTP_ORIGIN=http://localhost:8888` passed through the actual Netlify Dev endpoints. It also opened an unpaid sandbox $39 Checkout for the owned preview, confirmed results remained limited to three, opened the restricted Customer Portal and expired the Checkout without payment. This mode creates a sandbox customer and retains QA fixtures. It does not complete payment or exercise webhooks. The browser sign-in page was checked with the configured project; no magic-link email was sent.
+A second run with `VERIFY_HTTP_ORIGIN=http://localhost:8888` passed through the actual Netlify Dev endpoints. It also opened an unpaid sandbox $39 Checkout for the owned preview, confirmed results remained limited to five, opened the restricted Customer Portal and expired the Checkout without payment. This mode creates a sandbox customer and retains QA fixtures. It does not complete payment or exercise webhooks. The browser sign-in page was checked with the configured project; no magic-link email was sent.
 
-The Site URL is `https://pathworthy.netlify.app/app/`. Exact redirect URLs are that URL, `http://localhost:8888/app/` and `http://127.0.0.1:8792/app/`. Production accounts are not deployed. Resend custom SMTP is configured and inbox delivery was verified; browser link completion remains pending.
+The Site URL is `https://pathworthy.netlify.app/app/`. Exact redirect URLs are that URL, `http://localhost:8888/app/` and `http://127.0.0.1:8792/app/`. The account app is deployed for a private trial; public paid operations remain gated. Resend custom SMTP is configured and inbox delivery was verified; browser link completion remains pending.
 
 The server variable `SUPABASE_SERVICE_ROLE_KEY` also accepts the newer `sb_secret_...` key through the Supabase SDK. Keep it server-only; use the `sb_publishable_...` key for `VITE_SUPABASE_PUBLISHABLE_KEY`.
 
@@ -78,13 +80,13 @@ The server variable `SUPABASE_SERVICE_ROLE_KEY` also accepts the newer `sb_secre
 5. With Netlify CLI installed, use `npm run dev:full` to run Vite and the opt-in API together at `http://localhost:8888/app/`. Set `APP_ORIGIN` to exactly that browser origin. Plain Vite serves the UI only; `/api` routes require Netlify Dev.
 6. `npm test` runs real PostgreSQL policy/transaction checks using embedded PGlite, plus HTTP authentication/signature tests. `npm run build:app` compiles the app. These checks do not replace a full Supabase Auth/Storage/Stripe integration test.
 
-After local Supabase is healthy, run `npm run verify:accounts`. Hosted development execution requires `npm run verify:accounts -- --project-ref <development-project-ref>` matching the configured URL. This creates two QA users plus a saved DistroPixel fixture in the selected development project. It checks real Auth login/logout, cross-account RLS, three-row preview access, private Storage denial, a **synthetic database unlock**, signed downloads and URL expiry. It retains the fixture and writes a metadata-only report under ignored `.local/`. It does not verify Stripe fulfillment, browser magic links, or access-token expiry. Do not run against a production customer database.
+After local Supabase is healthy, run `npm run verify:accounts`. Hosted development execution requires `npm run verify:accounts -- --project-ref <development-project-ref>` matching the configured URL. This creates two QA users plus a saved DistroPixel fixture in the selected development project. It checks real Auth login/logout, cross-account RLS, five-row preview access, private Storage denial, a **synthetic database unlock**, signed downloads and URL expiry. It retains the fixture and writes a metadata-only report under ignored `.local/`. It does not verify Stripe fulfillment, browser magic links, or access-token expiry. Do not run against a production customer database.
 
 If Docker reports a read-only filesystem, stop retrying image pulls and repair the Docker storage/host-space issue first. Do not reset Docker or remove volumes as an automatic setup step. Local startup and the integration script remain blocked until the engine is healthy.
 
 ### Opt-in app build
 
-The current splash deployment is intentionally untouched. To enable the app in a separate Netlify draft, build with `npm run build:app`, then `python scripts/build_site.py --include-app`. For local same-origin development, use `netlify dev --functions backend/functions --port 8888` and configure its framework target to Vite (8792). For a separate draft, use the configuration in `netlify.accounts.toml`, which opts into the backend/functions API directory and `/app/*` fallback. Copy that config into `netlify.toml` in an isolated review checkout before deploying; do not overwrite the production config in this checkout. Review the draft before changing the production build configuration. Never publish `.env`, raw audit crawl data, or a service-role key.
+The production build now includes the app and the five-suggestion sample. For a separate review deploy, build with `npm run build:app`, then `python scripts/build_site.py --include-app`. For local same-origin development, use `netlify dev --functions backend/functions --port 8888` and configure its framework target to Vite (8792). For a separate draft, use the configuration in `netlify.accounts.toml`, which opts into the backend/functions API directory and `/app/*` fallback. Copy that config into `netlify.toml` in an isolated review checkout before deploying; do not overwrite the production config in this checkout. The production netlify.toml now builds the account app and defaults to invited-beta UI. Never publish `.env`, raw audit crawl data, or a service-role key.
 
 ### Stripe test setup
 
@@ -109,15 +111,15 @@ Email setup uses Resend Free and the requested sender `pathworthy@seolittleton.c
 1. Atomically claim a queued job with a lease, heartbeat, and stale-job recovery. Never run a crawl inside a foreground Netlify request. Deploy a Docker/Python worker separately; evaluate the cost of model loading, rendered Chromium and Treg concurrency before choosing a host.
 2. Validate DNS and reject private, loopback, link-local and cloud-metadata IPs for **every** fetch and redirect. Pin resolutions, block non-HTTPS schemes/ports, bound redirects, response bytes and time. Apply limits to sitemap indexes and rendered-browser subrequests as well. The input hostname check in `server/policy.js` is not complete SSRF protection.
 3. Enforce reserved page and paragraph/token ceilings server-side. Isolate each audit's files and model/cache state. Keep Treg credentials only in the worker. Respect crawl failures and robots decisions; never report missing pages as successfully audited.
-4. Store ordered, sanitized suggestion rows separately from raw model/cache responses. Upload exports under account/audit keys to the private bucket. Mark completion only after outputs and metadata are committed. Free previews need full stored rows for later unlock, but RLS exposes only three.
+4. Store ordered, sanitized suggestion rows separately from raw model/cache responses. Upload exports under account/audit keys to the private bucket. Mark completion only after outputs and metadata are committed. Free previews need full stored rows for later unlock, but RLS exposes only five.
 5. Reconcile unused page reservations, release/refund allowances on defined failures exactly once, and implement audit deletion and retention jobs. Decide and publish retention terms before promising long-term storage. Add retries, tracing and spend limits.
 
 Suggested sequence: (A) connect development Supabase + SMTP and test login/library/import; (B) Stripe test-mode fulfillment and portal; (C) worker and quota reconciliation; (D) free-preview abuse controls and privacy/retention; (E) live billing behind a reviewed launch gate.
 
 ## Required live gates
 
-- Full browser test: two real test accounts, login/logout/session expiry, six suggestions stored but only three readable by free account, paid unlock, cross-account denial, expired download URLs and real Storage RLS.
+- Full browser test: two real test accounts, login/logout/session expiry, six suggestions stored but only five readable by free account, paid unlock, cross-account denial, expired download URLs and real Storage RLS.
 - Stripe integration tests: concurrent/repeated deliveries, delayed payment success, renewal, zero-dollar invoice policy, cancellation, payment failure, stale event ordering, refunds and chargebacks. Refund/dispute reversal is **not implemented**. Add an explicit subscription lifecycle policy and prevent overlapping subscriptions before enabling live billing.
 - SMTP, rate limiting, bot protection, domain-level free-preview limits, account deletion/export, backups/restore, retention and storage budgeting.
-- Production Privacy text must cover Supabase/Stripe and audit storage; the current public notice covers only the waitlist. Do not activate accounts under that notice without updating it.
+- The December 12 privacy notice covers beta accounts, Supabase storage, model excerpts, browser exports and manual retention/deletion requests. Live billing and an automated retention schedule still require policy and operational work.
 - Keep the working waitlist intact and verify it again if the production build changes.

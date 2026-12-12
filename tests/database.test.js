@@ -13,6 +13,8 @@ before(async()=>{
  create schema storage;create table storage.buckets(id text primary key,name text,public boolean,file_size_limit bigint);`);
  const sql=(await readFile('supabase/migrations/202612100001_accounts.sql','utf8')).replace('create extension if not exists pgcrypto;','');
  await db.exec(sql);
+ await db.exec(await readFile('supabase/migrations/202612110001_worker.sql','utf8'));
+ await db.exec(await readFile('supabase/migrations/202612120001_preview_five.sql','utf8'));
 });
 after(()=>db.close());
 const rows=async(sql,params=[])=> (await db.query(sql,params)).rows;
@@ -33,7 +35,7 @@ test('free preview filtering and account isolation happen inside PostgreSQL',asy
  for(let rank=1;rank<=6;rank++)await db.query('insert into public.audit_suggestions(audit_id,rank,source_url,target_url,anchor,paragraph) values($1,$2,$3,$4,$5,$6)',[audit,rank,'https://source.example','https://target.example','anchor','paragraph']);
  await db.query("update public.audits set status='complete' where id=$1",[audit]);
  await db.query("insert into public.audit_artifacts(audit_id,kind,object_path,filename,bytes) values($1,'csv',$2,'links.csv',12)",[audit,`${alice}/${audit}/links.csv`]);
- await asUser(alice,async()=>{assert.equal((await rows('select * from public.audit_suggestions')).length,3);assert.equal((await rows('select * from public.audit_artifacts')).length,0);await assert.rejects(()=>db.exec("update public.audits set full_access=true"));});
+ await asUser(alice,async()=>{assert.equal((await rows('select * from public.audit_suggestions')).length,5);assert.equal((await rows('select * from public.audit_artifacts')).length,0);await assert.rejects(()=>db.exec("update public.audits set full_access=true"));});
  await asUser(bob,async()=>{assert.equal((await rows('select * from public.audits')).length,0);assert.equal((await rows('select * from public.audit_suggestions')).length,0);});
  await payment(alice,{unlock:audit});
  await asUser(alice,async()=>{assert.equal((await rows('select * from public.audit_suggestions')).length,6);assert.equal((await rows('select * from public.audit_artifacts')).length,1);});

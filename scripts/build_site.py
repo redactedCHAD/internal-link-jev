@@ -2,6 +2,7 @@
 from pathlib import Path
 import shutil
 import argparse
+from build_sample import build_sample
 
 root = Path(__file__).resolve().parents[1]
 parser=argparse.ArgumentParser()
@@ -30,5 +31,10 @@ if options.include_app:
     if not (root/'app/dist/index.html').exists():
         raise SystemExit('Build the app first with npm run build:app')
     shutil.copytree(root/'app/dist',out/'app')
+    build_sample(out/'site'/'sample-distropixel.json')
+    # Existing public sample links now open the access-limited product dashboard.
+    (out/'_redirects').write_text('/sample /app/?sample=distropixel 302!\n/examples/distropixel/out/jev-dashboard /app/?sample=distropixel 302!\n/examples/distropixel/out/jev-dashboard.html /app/?sample=distropixel 302!\n/app/* /app/index.html 200\n',encoding='utf-8')
+    shutil.rmtree(out/'examples'/'distropixel'/'out')
 if options.private_trial:
-    (out/'_redirects').write_text('/ /app/ 302!\n/app/* /app/index.html 200\n',encoding='utf-8')
+    redirects=out/'_redirects'
+    redirects.write_text('/ /app/ 302!\n'+redirects.read_text(encoding='utf-8'),encoding='utf-8')

@@ -36,7 +36,7 @@ const [alice,bob]=identities;
 execFileSync(process.execPath,['scripts/import_saved_audit.mjs','--account-id',alice.id,'--dir','examples/distropixel','--access','preview'],{stdio:['ignore','pipe','pipe'],env:process.env});
 const audit=check(await alice.client.from('audits').select('id,status,suggestion_count').single());
 must(audit.status==='complete'&&audit.suggestion_count===7,'Saved audit metadata was not imported');
-must(check(await alice.client.from('audit_suggestions').select('id')).length===3,'Free RLS limit failed');
+must(check(await alice.client.from('audit_suggestions').select('id')).length===5,'Free RLS limit failed');
 must(check(await bob.client.from('audits').select('id')).length===0,'Cross-account audit isolation failed');
 must(check(await bob.client.from('audit_suggestions').select('id')).length===0,'Cross-account suggestion isolation failed');
 must(check(await alice.client.from('audit_artifacts').select('id')).length===0,'Free account can list paid artifacts');
@@ -55,7 +55,7 @@ if(httpOrigin){
  try{
   const checkout=await billing.checkout.sessions.retrieve(checkoutId);
   must(!checkout.livemode&&checkout.status==='open'&&checkout.payment_status==='unpaid'&&checkout.amount_total===3900&&checkout.currency==='usd'&&checkout.metadata.account_id===alice.id&&checkout.metadata.unlock_audit_id===audit.id,'Test Checkout does not match the owned $39 unlock');
-  must(check(await alice.client.from('audit_suggestions').select('id')).length===3,'An unpaid Checkout unlocked results');
+  must(check(await alice.client.from('audit_suggestions').select('id')).length===5,'An unpaid Checkout unlocked results');
   const portal=await post('/api/billing-portal',{});
   must(portal.status===200&&new URL((await portal.json()).url).hostname==='billing.stripe.com','HTTP billing portal did not open');
   checkoutVerified=true;
